@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { BookOpen, MoveHorizontal, Sparkles } from 'lucide-react';
 
 const SENSITIVITY_SCALE = {
@@ -35,7 +35,7 @@ function getConceptualExplanation(language) {
   return 'Binary Search works on an ascending sorted array with distinct elements. Start with low equal to 0 and high equal to n minus 1. Compute mid equal to floor of low plus high divided by 2, then compare array at index mid to target. If smaller, set low to mid plus 1; if larger, set high to mid minus 1. Repeat while low is less than or equal to high, running in big O of log n time and big O of 1 space.';
 }
 
-export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
+export const RobotTutor3D = memo(function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
   const [isMoving, setIsMoving] = useState(false);
   const [isDancing, setIsDancing] = useState(false);
   const [autoCelebrateDance, setAutoCelebrateDance] = useState(false);
@@ -211,7 +211,7 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
 
       {/* Multi-Layered Glossy 3D SVG Humanoid AI Companion */}
       <div
-        className="robot-stage-3d relative flex h-56 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)]"
+        className="robot-stage-3d relative flex h-48 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] sm:h-56"
         style={{ perspective: '1000px' }}
       >
         <div
@@ -662,7 +662,7 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
               ? 'Explain Binary Search concepts aloud'
               : 'Speech synthesis unavailable'
           }
-          className="theme-btn inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--bg-card)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-45"
+          className="theme-btn inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl bg-[var(--bg-card)] px-2.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:opacity-45"
         >
           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Explain</span>
@@ -670,4 +670,4 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
       </div>
     </section>
   );
-}
+});

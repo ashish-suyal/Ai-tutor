@@ -1,6 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Eye, FileText, Lock, MessageSquare, Mic, MicOff, ScanSearch, Send, Square, Table2, Volume2 } from 'lucide-react';
-import { CONCEPT_CARD } from '../data/conceptCard.js';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  ChevronDown,
+  Eye,
+  FileText,
+  Info,
+  Loader2,
+  Lock,
+  MessageSquare,
+  Mic,
+  MicOff,
+  ScanSearch,
+  Send,
+  Square,
+  Table2,
+  Volume2,
+  X
+} from 'lucide-react';
 import {
   DEFAULT_PROBLEM_ID,
   computeBinarySearchTrace,
@@ -9,13 +25,16 @@ import {
 import { UI_COPY } from '../data/i18n.js';
 import { ActionBadge } from './Badge.jsx';
 
-const NOTATION_CHIPS = [
-  'low = 0, high = 8',
-  'mid = ',
-  'array[] = ',
-  'low = mid + 1',
-  'high = mid - 1'
-];
+function getNotationChips(problem) {
+  const highIdx = problem.array.length - 1;
+  return [
+    `low = 0, high = ${highIdx}`,
+    'mid = ',
+    'array[] = ',
+    'low = mid + 1',
+    'high = mid - 1'
+  ];
+}
 
 const JUDGE_PRESETS = [
   {
@@ -210,7 +229,7 @@ function XrayPanel({ xray }) {
   );
 }
 
-export function TutorSession({
+export const TutorSession = memo(function TutorSession({
   runState,
   inputValue,
   onInputChange,
@@ -221,14 +240,23 @@ export function TutorSession({
   onLanguageChange,
   inspectAI = false,
   voiceTutor = null,
-  activeProblemId = DEFAULT_PROBLEM_ID
+  activeProblemId = DEFAULT_PROBLEM_ID,
+  problemSpec = null,
+  serviceNotice = null,
+  onDismissNotice = null
 }) {
-  const activeProblem = getProblemById(activeProblemId);
-  const activeTrace = computeBinarySearchTrace(activeProblem.array, activeProblem.target);
+  const problemRef = problemSpec || activeProblemId;
+  const activeProblem = useMemo(() => getProblemById(problemRef), [problemRef]);
+  const activeTrace = useMemo(
+    () => computeBinarySearchTrace(activeProblem.array, activeProblem.target),
+    [activeProblem]
+  );
+  const notationChips = useMemo(() => getNotationChips(activeProblem), [activeProblem]);
   const copy = (UI_COPY[lang] || UI_COPY.en).chat;
   const textareaRef = useRef(null);
   const recognitionRef = useRef(null);
   const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState(null);
   const [composerMode, setComposerMode] = useState('prose');
   const [tableRows, setTableRows] = useState(() => createEmptyTableRows());
   const [finalIndexInput, setFinalIndexInput] = useState('');
@@ -287,6 +315,7 @@ export function TutorSession({
 
   function handleToggleVivaVoice() {
     if (!SpeechRecognitionCtor || isLocked || isSubmitting) return;
+    setVoiceError(null);
 
     if (isListening && recognitionRef.current) {
       recognitionRef.current.stop();
@@ -294,28 +323,45 @@ export function TutorSession({
       return;
     }
 
-    const recognition = new SpeechRecognitionCtor();
-    recognition.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
+    try {
+      const recognition = new SpeechRecognitionCtor();
+      recognition.lang = lang === 'hi' ? 'hi-IN' : 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
 
-    recognition.onresult = (event) => {
-      const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) {
-        setComposerMode('prose');
-        onInputChange(inputValue ? `${inputValue.trimEnd()} ${transcript}` : transcript);
-      }
-    };
-    recognition.onerror = () => {
-      setIsListening(false);
-    };
-    recognition.onend = () => {
-      setIsListening(false);
-    };
+      recognition.onresult = (event) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) {
+          setComposerMode('prose');
+          onInputChange(inputValue ? `${inputValue.trimEnd()} ${transcript}` : transcript);
+        }
+      };
+      recognition.onerror = (event) => {
+        setIsListening(false);
+        const code = event?.error || 'unknown';
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          setVoiceError(
+            'Microphone access was denied. Enable mic permissions in your browser settings, or type your Binary Search trace below.'
+          );
+        } else if (code === 'audio-capture') {
+          setVoiceError('No working microphone was detected on this device.');
+        } else if (code === 'no-speech') {
+          setVoiceError('No speech was detected. Try speaking clearly closer to your mic.');
+        } else if (code !== 'aborted') {
+          setVoiceError('Voice recognition paused unexpectedly. You can continue by typing.');
+        }
+      };
+      recognition.onend = () => {
+        setIsListening(false);
+      };
 
-    recognitionRef.current = recognition;
-    setIsListening(true);
-    recognition.start();
+      recognitionRef.current = recognition;
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setVoiceError('Unable to start browser speech recognition. Please type your trace below.');
+    }
   }
 
   function handlePresetChange(e) {
@@ -382,11 +428,19 @@ export function TutorSession({
         role="log"
         aria-live="polite"
         aria-label="Tutor conversation stream"
-        className="flex max-h-[460px] min-h-[240px] flex-col gap-3 overflow-y-auto p-4 sm:p-5"
+        className="flex max-h-[460px] min-h-[220px] flex-col gap-3 overflow-y-auto p-4 sm:p-5"
       >
-        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-primary)]">
-          <div className="mb-1.5 inline-block rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
-            {copy.promptLabel}
+        <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-3.5 text-sm text-[var(--text-primary)]">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-block rounded-md border border-[var(--border-color)] bg-[var(--bg-card)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
+              {copy.promptLabel}
+            </span>
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+              Indices:{' '}
+              {activeProblem.array.length > 0
+                ? `0–${activeProblem.array.length - 1}`
+                : 'Empty ([])'}
+            </span>
           </div>
           <p className="leading-relaxed">
             {copy.promptBodyBefore}{' '}
@@ -403,6 +457,23 @@ export function TutorSession({
             . {copy.promptBodyAfter}
           </p>
         </div>
+
+        {runState.messages.length === 0 && !isSubmitting && (
+          <div
+            aria-label="No attempts yet"
+            className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-xs text-[var(--text-muted)]"
+          >
+            <p className="font-semibold text-[var(--text-primary)]">
+              No attempts submitted yet
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Start by stating your initial <code className="font-mono">low</code> &amp;{' '}
+              <code className="font-mono">high</code> bounds and computing{' '}
+              <code className="font-mono">mid = floor((low + high) / 2)</code>. Use Quick Notation
+              chips or switch to <strong>Fill Trace Table</strong> below.
+            </p>
+          </div>
+        )}
 
         {runState.messages.map((msg) => {
           const isLearner = msg.role === 'learner';
@@ -460,7 +531,11 @@ export function TutorSession({
               </div>
               <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
               {!isLearner && msg.action === 'reveal_solution' && (
-                <WorkedSolutionCard activeProblemId={activeProblem.id} />
+                <WorkedSolutionCard
+                  activeProblemId={
+                    activeProblem.isGenerated ? activeProblem : activeProblem.id
+                  }
+                />
               )}
               {!isLearner && inspectAI && msg.xray && <XrayPanel xray={msg.xray} />}
             </div>
@@ -468,8 +543,36 @@ export function TutorSession({
         })}
 
         {isSubmitting && (
-          <div className="mr-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3.5 text-xs font-medium text-[var(--text-muted)]">
-            {copy.evaluating}
+          <div
+            role="status"
+            aria-live="polite"
+            className="mr-6 flex items-center gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3.5 text-xs font-medium text-[var(--text-muted)]"
+          >
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--text-primary)]" aria-hidden="true" />
+            <span>{copy.evaluating}</span>
+          </div>
+        )}
+
+        {serviceNotice && (
+          <div
+            role="status"
+            className="flex items-start justify-between gap-2 rounded-2xl border border-[var(--border-color)] p-3 text-xs font-medium"
+            style={{ backgroundColor: 'var(--badge-hint-bg)', color: 'var(--badge-hint-text)' }}
+          >
+            <div className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{serviceNotice.message}</span>
+            </div>
+            {onDismissNotice && (
+              <button
+                type="button"
+                onClick={onDismissNotice}
+                aria-label="Dismiss status notice"
+                className="rounded-full p-0.5 hover:opacity-75"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -555,7 +658,7 @@ export function TutorSession({
             {composerMode === 'prose' ? (
               <>
                 <div className="flex flex-wrap items-center gap-1.5" aria-label="Quick notation chips">
-                  {NOTATION_CHIPS.map((chip) => (
+                  {notationChips.map((chip) => (
                     <button
                       key={chip}
                       type="button"
@@ -685,18 +788,41 @@ export function TutorSession({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+            {voiceError && (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-2 rounded-2xl border border-[var(--border-color)] p-3 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--badge-coral-bg)', color: 'var(--badge-coral-text)' }}
+              >
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{voiceError}</span>
+                </div>
                 <button
                   type="button"
-                  onClick={onShowSolution}
-                  disabled={isLocked || isSubmitting}
-                  className="theme-btn inline-flex items-center gap-1.5 rounded-2xl bg-[var(--bg-card)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => setVoiceError(null)}
+                  aria-label="Dismiss microphone error"
+                  className="rounded-full p-0.5 hover:opacity-75"
                 >
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  {copy.showSolution}
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
+              </div>
+            )}
 
+            {isListening && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-xl border border-[var(--border-color)] px-3 py-1.5 text-xs font-semibold"
+                style={{ backgroundColor: 'var(--badge-coral-bg)', color: 'var(--badge-coral-text)' }}
+              >
+                <span className="h-2 w-2 animate-ping rounded-full bg-current" aria-hidden="true" />
+                <span>Listening — dictate your low, high, mid, and pointer updates aloud...</span>
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="flex flex-wrap items-center gap-2">
                 {SpeechRecognitionCtor && (
                   <button
                     type="button"
@@ -704,11 +830,11 @@ export function TutorSession({
                     disabled={isLocked || isSubmitting}
                     aria-pressed={isListening}
                     aria-label={isListening ? 'Stop viva voice input' : 'Start viva voice input'}
-                    className="theme-btn inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-semibold"
+                    className="theme-btn theme-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
                     style={
                       isListening
                         ? { backgroundColor: 'var(--badge-coral-bg)', color: 'var(--badge-coral-text)' }
-                        : { backgroundColor: 'var(--bg-card)', color: 'var(--text-primary)' }
+                        : undefined
                     }
                   >
                     {isListening ? (
@@ -729,7 +855,7 @@ export function TutorSession({
                   onChange={handlePresetChange}
                   disabled={isLocked || isSubmitting}
                   aria-label="Judge Presets"
-                  className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] focus:outline-none disabled:opacity-50"
+                  className="min-h-[38px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] focus:outline-none disabled:opacity-50"
                 >
                   <option value="" disabled>
                     {copy.judgePresets}
@@ -740,15 +866,30 @@ export function TutorSession({
                     </option>
                   ))}
                 </select>
+
+                <button
+                  type="button"
+                  onClick={onShowSolution}
+                  disabled={isLocked || isSubmitting}
+                  title="Reveal worked solution and end current guided run"
+                  className="theme-btn-tertiary inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  {copy.showSolution}
+                </button>
               </div>
 
               <button
                 type="submit"
                 disabled={isLocked || isSubmitting}
-                className="theme-btn theme-btn-cta inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+                className="theme-btn theme-btn-cta inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{copy.submitAttempt}</span>
+                {isSubmitting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{isSubmitting ? copy.evaluating : copy.submitAttempt}</span>
                 <kbd className="hidden rounded border border-current/25 px-1.5 py-0.5 font-mono text-[10px] font-normal sm:inline">
                   Ctrl+Enter
                 </kbd>
@@ -759,4 +900,4 @@ export function TutorSession({
       </div>
     </section>
   );
-}
+});

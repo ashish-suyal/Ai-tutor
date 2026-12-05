@@ -66,9 +66,21 @@ export function detectShowSolutionRequest(text) {
   return SHOW_SOLUTION_PATTERNS.some((pattern) => pattern.test(text.trim()));
 }
 
-export function isTopicRelevant(text) {
+export function isTopicRelevant(text, problem = null) {
   if (!text || typeof text !== 'string') return false;
-  return DOMAIN_TERMS.some((pattern) => pattern.test(text));
+  if (DOMAIN_TERMS.some((pattern) => pattern.test(text))) {
+    return true;
+  }
+  if (problem && Array.isArray(problem.array) && problem.array.length > 0) {
+    let matches = 0;
+    for (const val of problem.array) {
+      if (new RegExp(`\\b${escapeRegExp(val)}\\b`).test(text)) {
+        matches += 1;
+        if (matches >= 2) return true;
+      }
+    }
+  }
+  return false;
 }
 
 function escapeRegExp(str) {
@@ -417,8 +429,9 @@ export function evaluateDeterministically({
   language = 'en-IN',
   activeProblemId = DEFAULT_PROBLEM_ID
 }) {
-  const problemId = turnState?.activeProblemId || activeProblemId || DEFAULT_PROBLEM_ID;
-  const problem = getProblemById(problemId);
+  const problemIdOrSpec = turnState?.problemSpec || turnState?.activeProblemId || activeProblemId || DEFAULT_PROBLEM_ID;
+  const problem = getProblemById(problemIdOrSpec);
+  const problemRef = problem.isGenerated ? problem : problem.id;
   const trace = computeBinarySearchTrace(problem.array, problem.target);
   const raw = typeof learnerInput === 'string' ? learnerInput : '';
   const trimmed = raw.trim();
@@ -435,7 +448,7 @@ export function evaluateDeterministically({
         checkpoints: turnState.checkpoints,
         misconception: null,
         hintCount: turnState.hintCount,
-        activeProblemId: problem.id
+        activeProblemId: problemRef
       })
     };
   }
@@ -484,7 +497,7 @@ export function evaluateDeterministically({
         checkpoints: turnState.checkpoints,
         misconception: null,
         hintCount: turnState.hintCount,
-        activeProblemId: problem.id
+        activeProblemId: problemRef
       })
     };
   }
@@ -496,9 +509,9 @@ export function evaluateDeterministically({
   const combinedText = priorLearnerText ? `${priorLearnerText}\n${trimmed}` : trimmed;
 
   const hasCurrentTopicSignal =
-    isTopicRelevant(trimmed) ||
+    isTopicRelevant(trimmed, problem) ||
     new RegExp(`\\b${escapeRegExp(problem.target)}\\b`).test(trimmed);
-  const hasCombinedTopicSignal = isTopicRelevant(combinedText);
+  const hasCombinedTopicSignal = isTopicRelevant(combinedText, problem);
 
   if (!hasCurrentTopicSignal && !hasCombinedTopicSignal) {
     return {
@@ -532,9 +545,9 @@ export function evaluateDeterministically({
     };
   }
 
-  const currentCheckpoints = extractCheckpoints(trimmed, problem.id);
+  const currentCheckpoints = extractCheckpoints(trimmed, problemRef);
   const combinedCheckpoints = mergeCheckpoints(
-    mergeCheckpoints(turnState.checkpoints, extractCheckpoints(combinedText, problem.id)),
+    mergeCheckpoints(turnState.checkpoints, extractCheckpoints(combinedText, problemRef)),
     currentCheckpoints
   );
   const misconception = detectMisconceptionText(trimmed, trace, problem);
@@ -550,7 +563,7 @@ export function evaluateDeterministically({
       checkpoints: combinedCheckpoints,
       misconception: null,
       hintCount: turnState.hintCount,
-      activeProblemId: problem.id
+      activeProblemId: problemRef
     });
     return {
       classification: 'correct',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock, RotateCcw, Sliders, Zap } from 'lucide-react';
 import { ArrayStage3D } from './ArrayStage3D.jsx';
 import { BinarySearchGraphs } from './BinarySearchGraphs.jsx';
@@ -46,13 +46,15 @@ const ABSENT_STEPS = [
   }
 ];
 
-export function VisualLabTab({
+export const VisualLabTab = memo(function VisualLabTab({
   isCompleted,
   replayStep,
   onReplayStepChange,
   checkpoints,
   lang,
   activeProblemId = DEFAULT_PROBLEM_ID,
+  problemSpec = null,
+  generatedProblems = [],
   onSelectProblem
 }) {
   const [rotX, setRotX] = useState(12);
@@ -265,6 +267,7 @@ export function VisualLabTab({
         isCompleted={isCompleted}
         replayStep={replayStep}
         activeProblemId={activeProblemId}
+        problemSpec={problemSpec}
       />
 
       {/* 2. Target 31 3D Replay & Linear vs Binary Search Race (Post-Run Only) */}
@@ -288,6 +291,8 @@ export function VisualLabTab({
             checkpoints={checkpoints}
             lang={lang}
             activeProblemId={activeProblemId}
+            problemSpec={problemSpec}
+            generatedProblems={generatedProblems}
             onSelectProblem={onSelectProblem}
           />
 
@@ -485,4 +490,4 @@ export function VisualLabTab({
       </section>
     </div>
   );
-}
+});

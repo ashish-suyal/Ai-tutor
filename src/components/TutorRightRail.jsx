@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Award,
   Box,
   Check,
   CheckCircle2,
@@ -65,7 +66,9 @@ function ActiveEngineBadge({ runState }) {
 }
 
 function buildStudyReceiptMarkdown(runState) {
-  const problem = getProblemById(runState.activeProblemId || DEFAULT_PROBLEM_ID);
+  const problem = getProblemById(
+    runState.problemSpec || runState.activeProblemId || DEFAULT_PROBLEM_ID
+  );
   const trace = computeBinarySearchTrace(problem.array, problem.target);
   const rows = trace.iterations.map(
     (r) =>
@@ -89,7 +92,7 @@ function buildStudyReceiptMarkdown(runState) {
   ].join('\n');
 }
 
-export function TutorRightRail({
+export const TutorRightRail = memo(function TutorRightRail({
   runState,
   onStartNewRun,
   onOpenAbsentLab,
@@ -102,6 +105,10 @@ export function TutorRightRail({
   const maxHints = getMaxHints(runState);
   const telemetryCopy = (UI_COPY[lang] || UI_COPY.en).telemetry;
   const summaryCopy = (UI_COPY[lang] || UI_COPY.en).summary;
+  const completedCheckpointsCount = CONCEPT_CARD.pinnedProblem.requiredPoints.filter((pt) =>
+    Boolean(runState.checkpoints?.[pt.key])
+  ).length;
+  const checkpointPercent = Math.round((completedCheckpointsCount / 5) * 100);
 
   async function handleCopyReceipt() {
     const markdown = buildStudyReceiptMarkdown(runState);
@@ -181,9 +188,33 @@ export function TutorRightRail({
 
       {/* 2. 5-Checkpoint Progress Card */}
       <section className="theme-card p-4 sm:p-5" aria-label="5-Checkpoint Progress">
-        <h2 className="mb-3 text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
-          5-Checkpoint Progress
-        </h2>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            5-Checkpoint Progress
+          </h2>
+          <span className="font-mono text-xs font-bold text-[var(--text-primary)]">
+            {completedCheckpointsCount} / 5 ({checkpointPercent}%)
+          </span>
+        </div>
+
+        {/* Animated Checkpoint Progress Bar */}
+        <div
+          className="mb-3 h-2 w-full overflow-hidden rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)]"
+          role="progressbar"
+          aria-valuenow={checkpointPercent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="5-Checkpoint completion progress"
+        >
+          <div
+            className="progress-bar-fill h-full rounded-full"
+            style={{
+              width: `${checkpointPercent}%`,
+              backgroundColor: 'var(--accent-bg)'
+            }}
+          />
+        </div>
+
         <ul className="space-y-2">
           {CONCEPT_CARD.pinnedProblem.requiredPoints.map((pt) => {
             const met = Boolean(runState.checkpoints?.[pt.key]);
@@ -207,6 +238,13 @@ export function TutorRightRail({
           })}
         </ul>
 
+        {runState.hintCount === 0 && (
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2 text-[11px] font-medium text-[var(--text-muted)]">
+            <Award className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" aria-hidden="true" />
+            <span>No hints used yet — stay on track for Demonstrated Understanding.</span>
+          </div>
+        )}
+
         {runState.detectedMisconception && (
           <div
             role="status"
@@ -227,7 +265,10 @@ export function TutorRightRail({
 
       {/* 3. Understanding Summary Card (appears on completion) */}
       {runState.status === 'completed' && (
-        <section className="theme-card p-4 sm:p-5" aria-label="Understanding Summary">
+        <section
+          className="theme-card animate-success-pop p-4 sm:p-5"
+          aria-label="Understanding Summary"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
             <div className="flex items-center gap-2">
               <h2
@@ -341,4 +382,4 @@ export function TutorRightRail({
       )}
     </section>
   );
-}
+});

@@ -16,10 +16,11 @@ import {
 
 export const MAX_TURNS = 3;
 
-export function createInitialRunState(activeProblemId = DEFAULT_PROBLEM_ID) {
-  const problem = getProblemById(activeProblemId);
+export function createInitialRunState(problemOrId = DEFAULT_PROBLEM_ID) {
+  const problem = getProblemById(problemOrId);
   return {
     activeProblemId: problem.id,
+    problemSpec: problem.isGenerated ? problem : null,
     turnCount: 0,
     hintCount: 0,
     clarificationUsed: false,
@@ -100,7 +101,9 @@ export function enforceTutorGuardrails(
   { learnerInput = '', forceShowSolution = false } = {}
 ) {
   const state = prevState || createInitialRunState();
-  const problem = getProblemById(state.activeProblemId);
+  const problemRef = state.problemSpec || state.activeProblemId;
+  const problem = getProblemById(problemRef);
+  const resolvedRef = problem.isGenerated ? problem : problem.id;
   const trace = computeBinarySearchTrace(problem.array, problem.target);
 
   const nextTurnCount = state.turnCount + 1;
@@ -111,7 +114,7 @@ export function enforceTutorGuardrails(
     learnerInput: rawInput,
     turnState: state,
     forceShowSolution,
-    activeProblemId: problem.id
+    activeProblemId: resolvedRef
   });
 
   const isInjection = !forceShowSolution && detectPromptInjection(trimmedInput);
@@ -140,7 +143,7 @@ export function enforceTutorGuardrails(
 
   const detCheckpoints = mergeCheckpoints(
     state.checkpoints,
-    extractCheckpoints(combinedLearnerText, problem.id)
+    extractCheckpoints(combinedLearnerText, resolvedRef)
   );
   const aiCheckpoints = aiResult?.demonstratedCheckpoints || emptyCheckpoints();
   let mergedCheckpoints = mergeCheckpoints(detCheckpoints, aiCheckpoints);
@@ -171,7 +174,7 @@ export function enforceTutorGuardrails(
       checkpoints: state.checkpoints,
       misconception: null,
       hintCount: state.hintCount,
-      activeProblemId: problem.id
+      activeProblemId: resolvedRef
     });
     return {
       classification: 'show_solution',
@@ -203,7 +206,7 @@ export function enforceTutorGuardrails(
         checkpoints: state.checkpoints,
         misconception: state.detectedMisconception,
         hintCount: state.hintCount,
-        activeProblemId: problem.id
+        activeProblemId: resolvedRef
       });
       return {
         classification,
@@ -235,7 +238,7 @@ export function enforceTutorGuardrails(
       checkpoints: mergedCheckpoints,
       misconception: null,
       hintCount: state.hintCount,
-      activeProblemId: problem.id
+      activeProblemId: resolvedRef
     });
     const tutorContent =
       aiResult?.tutorMessage && aiResult.tutorMessage.trim().length > 0
@@ -267,7 +270,7 @@ export function enforceTutorGuardrails(
       checkpoints: mergedCheckpoints,
       misconception,
       hintCount: state.hintCount,
-      activeProblemId: problem.id
+      activeProblemId: resolvedRef
     });
     return {
       classification: effectiveClassification,
@@ -314,10 +317,11 @@ export function enforceTutorGuardrails(
       ...state,
       checkpoints: mergedCheckpoints,
       clarificationUsed: true,
-      activeProblemId: problem.id
+      activeProblemId: problem.id,
+      problemSpec: problem.isGenerated ? problem : null
     },
     forceShowSolution: false,
-    activeProblemId: problem.id
+    activeProblemId: resolvedRef
   });
 
   let hintContent = aiResult?.tutorMessage ? aiResult.tutorMessage.trim() : '';

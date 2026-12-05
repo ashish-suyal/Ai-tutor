@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Cpu,
@@ -24,8 +24,10 @@ import {
   STARTER_CODE
 } from '../utils/codeSandbox.js';
 
-export function CodeLabTab({
+export const CodeLabTab = memo(function CodeLabTab({
   activeProblemId = DEFAULT_PROBLEM_ID,
+  problemSpec = null,
+  generatedProblems = [],
   onSelectProblem,
   lang = 'en',
   voiceTutor = null
@@ -40,9 +42,19 @@ export function CodeLabTab({
   const editorRef = useRef(null);
   const gutterRef = useRef(null);
 
-  const activeProblem = getProblemById(activeProblemId);
-  const selectedTestCase =
-    OFFICIAL_TEST_CASES.find((tc) => tc.id === activeProblem.testCaseId) || OFFICIAL_TEST_CASES[0];
+  const activeProblem = useMemo(
+    () => getProblemById(problemSpec || activeProblemId),
+    [problemSpec, activeProblemId]
+  );
+  const matchedOfficial = OFFICIAL_TEST_CASES.find(
+    (tc) => tc.target === activeProblem.target && tc.arr.length === activeProblem.array.length
+  );
+  const selectedTestCase = matchedOfficial || {
+    id: activeProblem.id,
+    arr: activeProblem.array,
+    target: activeProblem.target,
+    expected: activeProblem.expectedIndex
+  };
 
   const lineCount = Math.max(15, code.split('\n').length);
   const lineNumbers = Array.from({ length: lineCount }, (_, i) => i + 1);
@@ -83,6 +95,7 @@ export function CodeLabTab({
         code,
         testResults: runOutcome?.results || [],
         activeProblemId: activeProblem.id,
+        problemSpec: activeProblem.isGenerated ? activeProblem : null,
         language: lang
       });
       setCodeReview(review);
@@ -144,12 +157,20 @@ export function CodeLabTab({
               <select
                 aria-label="Select Binary Search problem in Code Lab"
                 value={activeProblem.id}
-                onChange={(e) => onSelectProblem(e.target.value)}
-                className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white focus:outline-none"
+                onChange={(e) => {
+                  const chosenGen = generatedProblems.find((g) => g.id === e.target.value);
+                  onSelectProblem(chosenGen || e.target.value);
+                }}
+                className="min-h-[34px] max-w-full rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white focus:outline-none"
               >
                 {BINARY_SEARCH_PROBLEMS.map((p) => (
                   <option key={p.id} value={p.id} className="bg-[#191A23] text-white">
                     {p.id === DEFAULT_PROBLEM_ID ? `${p.label} [Official]` : p.label}
+                  </option>
+                ))}
+                {generatedProblems.map((g) => (
+                  <option key={g.id} value={g.id} className="bg-[#191A23] text-white">
+                    {g.label}
                   </option>
                 ))}
               </select>
@@ -461,4 +482,4 @@ export function CodeLabTab({
       </div>
     </div>
   );
-}
+});

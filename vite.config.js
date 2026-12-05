@@ -50,6 +50,16 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss(), socraticApiPlugin(geminiKey, geminiModel)],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'react-vendor': ['react', 'react-dom'],
+            'icons-vendor': ['lucide-react']
+          }
+        }
+      }
+    },
     test: {
       environment: 'jsdom',
       globals: true,

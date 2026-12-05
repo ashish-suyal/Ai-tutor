@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Activity, GitBranch, Lock } from 'lucide-react';
 import {
   DEFAULT_PROBLEM_ID,
@@ -8,13 +8,18 @@ import {
 
 const SAMPLE_NS = [9, 32, 128, 512, 2048, 5000, 10000];
 
-export function BinarySearchGraphs({
+export const BinarySearchGraphs = memo(function BinarySearchGraphs({
   isCompleted,
   replayStep = 0,
-  activeProblemId = DEFAULT_PROBLEM_ID
+  activeProblemId = DEFAULT_PROBLEM_ID,
+  problemSpec = null
 }) {
-  const problem = getProblemById(activeProblemId);
-  const trace = computeBinarySearchTrace(problem.array, problem.target);
+  const problemRef = problemSpec || activeProblemId;
+  const problem = useMemo(() => getProblemById(problemRef), [problemRef]);
+  const trace = useMemo(
+    () => computeBinarySearchTrace(problem.array, problem.target),
+    [problem]
+  );
   const executionNodes = trace.iterations.map((iter) => ({
     id: `iter-${iter.iteration}`,
     stepIndex: iter.iteration,
@@ -273,4 +278,4 @@ export function BinarySearchGraphs({
       </section>
     </div>
   );
-}
+});

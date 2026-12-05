@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Check,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
-  ListChecks,
   Pause,
   Play
 } from 'lucide-react';
-import { CONCEPT_CARD } from '../data/conceptCard.js';
 import {
   BINARY_SEARCH_PROBLEMS,
   DEFAULT_PROBLEM_ID,
@@ -19,8 +15,8 @@ import {
 } from '../data/binarySearchProblems.js';
 import { UI_COPY } from '../data/i18n.js';
 
-export function buildReplaySteps(problemId = DEFAULT_PROBLEM_ID) {
-  const problem = getProblemById(problemId);
+export function buildReplaySteps(problemIdOrSpec = DEFAULT_PROBLEM_ID) {
+  const problem = getProblemById(problemIdOrSpec);
   const trace = computeBinarySearchTrace(problem.array, problem.target);
   if (problem.array.length === 0) {
     return [
@@ -71,17 +67,17 @@ export function buildReplaySteps(problemId = DEFAULT_PROBLEM_ID) {
 
 export const REPLAY_STEPS = buildReplaySteps(DEFAULT_PROBLEM_ID);
 
-export function ArrayStage3D({
+export const ArrayStage3D = memo(function ArrayStage3D({
   isCompleted,
   stepIndex,
   onStepChange,
-  checkpoints,
   lang = 'en',
   activeProblemId = DEFAULT_PROBLEM_ID,
+  problemSpec = null,
+  generatedProblems = [],
   onSelectProblem
 }) {
   const copy = (UI_COPY[lang] || UI_COPY.en).stage;
-  const [showRequirements, setShowRequirements] = useState(false);
   const [is3DMode, setIs3DMode] = useState(() => {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,10 +86,10 @@ export function ArrayStage3D({
   });
   const tiltRef = useRef(null);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
-  const problem = getProblemById(activeProblemId);
-  const replaySteps = buildReplaySteps(problem.id);
+  const problemRef = problemSpec || activeProblemId;
+  const problem = useMemo(() => getProblemById(problemRef), [problemRef]);
+  const replaySteps = useMemo(() => buildReplaySteps(problem), [problem]);
   const { array, target } = problem;
-  const { requiredPoints } = CONCEPT_CARD.pinnedProblem;
   const activeStep = isCompleted ? replaySteps[stepIndex] || replaySteps[0] : null;
 
   useEffect(() => {
@@ -225,7 +221,7 @@ export function ArrayStage3D({
     >
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <span
             className="rounded-md px-2.5 py-0.5 text-xs font-bold"
             style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
@@ -235,69 +231,49 @@ export function ArrayStage3D({
           <span className="rounded-full bg-white px-3 py-0.5 font-mono text-xs font-semibold text-[#191A23]">
             {copy.target}: {target}
           </span>
+          <span className="rounded-full border border-white/25 bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-200">
+            n = {array.length} · {problem.difficulty || 'Medium'}
+          </span>
           {onSelectProblem && (
             <select
               aria-label="Select Binary Search problem"
               value={problem.id}
-              onChange={(e) => onSelectProblem(e.target.value)}
-              className="rounded-full border border-white/25 bg-white/10 px-3 py-1 font-mono text-xs font-semibold text-white transition-colors hover:border-white focus:outline-none"
+              onChange={(e) => {
+                const chosenGen = generatedProblems.find((g) => g.id === e.target.value);
+                onSelectProblem(chosenGen || e.target.value);
+              }}
+              className="max-w-full min-h-[36px] rounded-full border border-white/25 bg-white/10 px-3 py-1 font-mono text-xs font-semibold text-white transition-colors hover:border-white focus:outline-none"
             >
-              {BINARY_SEARCH_PROBLEMS.map((p) => (
-                <option key={p.id} value={p.id} className="bg-[#191A23] text-white">
-                  {p.id === DEFAULT_PROBLEM_ID ? `${p.label} [Official]` : p.label}
-                </option>
-              ))}
+              <optgroup label="Official Concept Card Cases" className="bg-[#191A23] text-white">
+                {BINARY_SEARCH_PROBLEMS.map((p) => (
+                  <option key={p.id} value={p.id} className="bg-[#191A23] text-white">
+                    {p.id === DEFAULT_PROBLEM_ID ? `${p.label} [Official]` : p.label}
+                  </option>
+                ))}
+              </optgroup>
+              {generatedProblems.length > 0 && (
+                <optgroup label="Generated Challenges" className="bg-[#191A23] text-white">
+                  {generatedProblems.map((g) => (
+                    <option key={g.id} value={g.id} className="bg-[#191A23] text-white">
+                      {g.label}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleToggle3DMode}
-            aria-pressed={is3DMode}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:border-white"
-          >
-            <Box className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{is3DMode ? copy.perspective3D : copy.flat2D}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowRequirements((prev) => !prev)}
-            aria-expanded={showRequirements}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:border-white"
-          >
-            <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{copy.requiredPointsBtn}</span>
-            {showRequirements ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleToggle3DMode}
+          aria-pressed={is3DMode}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white transition-colors hover:border-white"
+        >
+          <Box className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{is3DMode ? copy.perspective3D : copy.flat2D}</span>
+        </button>
       </div>
-
-      {showRequirements && (
-        <div className="mb-4 rounded-2xl border border-white/15 bg-white/5 p-3.5">
-          <p className="mb-2 text-xs font-semibold text-white">
-            {copy.requiredPointsHeading}
-          </p>
-          <ol className="grid grid-cols-1 gap-1.5 text-xs text-slate-200 sm:grid-cols-2">
-            {requiredPoints.map((pt, idx) => (
-              <li key={pt.key} className="flex items-center gap-1.5">
-                <span className="font-mono text-[11px] font-bold text-white">
-                  {idx + 1}.
-                </span>
-                <span className={checkpoints?.[pt.key] ? 'font-semibold underline' : ''}>
-                  {pt.label}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
 
       {/* 3D Transforms Playground Stage */}
       <div
@@ -507,4 +483,4 @@ export function ArrayStage3D({
       )}
     </section>
   );
-}
+});

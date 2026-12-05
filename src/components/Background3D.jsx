@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 const CUBE_VERTICES = [
   [-1, -1, -1],
@@ -111,7 +111,7 @@ function projectPoint([x, y, z], width, height, fov, camYaw, camPitch) {
   };
 }
 
-export function Background3D({ activeTheme = 'positivus' }) {
+export const Background3D = memo(function Background3D({ activeTheme = 'positivus' }) {
   const canvasRef = useRef(null);
   const themeRef = useRef(activeTheme);
 
@@ -451,4 +451,4 @@ export function Background3D({ activeTheme = 'positivus' }) {
       aria-hidden="true"
     />
   );
-}
+});

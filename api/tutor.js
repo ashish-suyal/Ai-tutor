@@ -352,7 +352,9 @@ async function handleCodeReviewRequest(payload, apiKey, primaryModel) {
   const code = typeof payload?.code === 'string' ? payload.code : '';
   const testResults = Array.isArray(payload?.testResults) ? payload.testResults : [];
   const language = normalizeLanguageCode(payload?.language);
-  const problem = getProblemById(payload?.activeProblemId || DEFAULT_PROBLEM_ID);
+  const problemRef =
+    payload?.problemSpec || payload?.activeProblemId || DEFAULT_PROBLEM_ID;
+  const problem = getProblemById(problemRef);
 
   const hasValidKey =
     typeof apiKey === 'string' &&
@@ -427,9 +429,14 @@ export async function evaluateTutorRequest(
   const learnerInput = typeof payload?.learnerInput === 'string' ? payload.learnerInput : '';
   const forceShowSolution = Boolean(payload?.forceShowSolution);
   const language = normalizeLanguageCode(payload?.language);
-  const activeProblemId =
-    payload?.activeProblemId || payload?.turnState?.activeProblemId || DEFAULT_PROBLEM_ID;
-  const problem = getProblemById(activeProblemId);
+  const problemRef =
+    payload?.problemSpec ||
+    payload?.turnState?.problemSpec ||
+    payload?.activeProblemId ||
+    payload?.turnState?.activeProblemId ||
+    DEFAULT_PROBLEM_ID;
+  const problem = getProblemById(problemRef);
+  const resolvedRef = problem.isGenerated ? problem : problem.id;
   const trace = computeBinarySearchTrace(problem.array, problem.target);
 
   const turnState = {
@@ -440,7 +447,8 @@ export async function evaluateTutorRequest(
     hintsGiven: [],
     messages: [],
     ...(payload?.turnState || {}),
-    activeProblemId: problem.id
+    activeProblemId: problem.id,
+    problemSpec: problem.isGenerated ? problem : null
   };
 
   const trimmed = learnerInput.trim();
@@ -456,13 +464,18 @@ export async function evaluateTutorRequest(
       turnState,
       forceShowSolution,
       language,
-      activeProblemId: problem.id
+      activeProblemId: resolvedRef
     });
     const guarded = enforceTutorGuardrails(turnState, result, {
       learnerInput,
       forceShowSolution
     });
-    return { ...guarded, fallbackUsed: true, modelUsed: 'fallback' };
+    return {
+      ...guarded,
+      fallbackUsed: true,
+      modelUsed: 'fallback',
+      fallbackReason: 'missing_api_key'
+    };
   }
 
   if (
@@ -476,7 +489,7 @@ export async function evaluateTutorRequest(
       turnState,
       forceShowSolution,
       language,
-      activeProblemId: problem.id
+      activeProblemId: resolvedRef
     });
     const guarded = enforceTutorGuardrails(turnState, result, {
       learnerInput,
@@ -535,13 +548,18 @@ export async function evaluateTutorRequest(
       turnState,
       forceShowSolution,
       language,
-      activeProblemId: problem.id
+      activeProblemId: resolvedRef
     });
     const guarded = enforceTutorGuardrails(turnState, fallback, {
       learnerInput,
       forceShowSolution
     });
-    return { ...guarded, fallbackUsed: true, modelUsed: 'fallback' };
+    return {
+      ...guarded,
+      fallbackUsed: true,
+      modelUsed: 'fallback',
+      fallbackReason: 'provider_error'
+    };
   }
 }
 

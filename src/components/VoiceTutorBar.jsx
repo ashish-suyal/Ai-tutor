@@ -1,9 +1,24 @@
+import { memo } from 'react';
 import { Languages, Play, Sliders, Square, Volume2, VolumeX } from 'lucide-react';
 import { SPEECH_RATES, VOICE_LANGUAGES } from '../hooks/useVoiceTutor.js';
 
-export function VoiceTutorBar({ voiceTutor }) {
+export const VoiceTutorBar = memo(function VoiceTutorBar({ voiceTutor }) {
   if (!voiceTutor?.isSupported) {
-    return null;
+    return (
+      <section
+        aria-label="AI Voice Tutor Status"
+        className="theme-card-subtle p-4 text-xs text-[var(--text-muted)]"
+      >
+        <div className="flex items-center gap-2 font-bold uppercase tracking-wide text-[var(--text-primary)]">
+          <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>AI Voice Tutor</span>
+        </div>
+        <p className="mt-1.5 leading-relaxed">
+          Speech synthesis is unavailable in this browser environment. All Socratic tutoring, 3D
+          animations, and visual traces remain active.
+        </p>
+      </section>
+    );
   }
 
   const {
@@ -174,4 +189,4 @@ export function VoiceTutorBar({ voiceTutor }) {
       </div>
     </section>
   );
-}
+});

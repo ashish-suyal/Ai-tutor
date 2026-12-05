@@ -1,17 +1,22 @@
-import { useState } from 'react';
-import { ChevronDown, ChevronUp, History, Trash2 } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  History,
+  Lightbulb,
+  Target,
+  Trash2
+} from 'lucide-react';
+import { computeLearningProgress } from '../utils/storage.js';
 import { ActionBadge, OutcomeBadge } from './Badge.jsx';
 
-export function RunHistoryTab({ runs, onClearHistory }) {
+export const RunHistoryTab = memo(function RunHistoryTab({ runs, onClearHistory, onGoToTutor = null }) {
   const [expandedId, setExpandedId] = useState(null);
-
-  const demonstratedCount = runs.filter(
-    (r) => r.outcome === 'Demonstrated Understanding'
-  ).length;
-  const developingCount = runs.filter((r) => r.outcome === 'Developing').length;
-  const gettingStartedCount = runs.filter(
-    (r) => r.outcome === 'Getting Started'
-  ).length;
+  const progress = useMemo(() => computeLearningProgress(runs), [runs]);
 
   return (
     <div className="space-y-6" aria-label="Run History Dashboard">
@@ -32,7 +37,7 @@ export function RunHistoryTab({ runs, onClearHistory }) {
             type="button"
             onClick={onClearHistory}
             aria-label="Clear History"
-            className="theme-btn inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+            className="theme-btn theme-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Clear History
@@ -40,6 +45,87 @@ export function RunHistoryTab({ runs, onClearHistory }) {
         )}
       </div>
 
+      {/* Aggregate Learning Progress Cards */}
+      <section aria-label="Learning Progress Analytics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="theme-card p-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
+            <span>Accuracy %</span>
+            <Target className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          </div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {progress.accuracyPercent}%
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div
+              className="progress-bar-fill h-full rounded-full"
+              style={{
+                width: `${progress.accuracyPercent}%`,
+                backgroundColor: 'var(--accent-bg)'
+              }}
+            />
+          </div>
+        </div>
+
+        <div className="theme-card p-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
+            <span>Questions Solved</span>
+            <Award className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          </div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {progress.questionsSolved}
+          </div>
+          <span className="mt-1 block font-mono text-[11px] text-[var(--text-muted)]">
+            Zero-hint mastery runs
+          </span>
+        </div>
+
+        <div className="theme-card p-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
+            <span>Hints Used</span>
+            <Lightbulb className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          </div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {progress.totalHintsUsed}
+          </div>
+          <span className="mt-1 block font-mono text-[11px] text-[var(--text-muted)]">
+            Across {progress.runsCount} runs
+          </span>
+        </div>
+
+        <div className="theme-card p-4">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
+            <span>Learning Streak</span>
+            <Flame className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          </div>
+          <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
+            {progress.learningStreak}
+          </div>
+          <span className="mt-1 block font-mono text-[11px] text-[var(--text-muted)]">
+            Consecutive active solves
+          </span>
+        </div>
+
+        <div className="theme-card col-span-2 p-4 sm:col-span-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-muted)]">
+            <span>Checkpoints</span>
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+          </div>
+          <div className="mt-1 font-mono text-xl font-bold text-[var(--text-primary)]">
+            {progress.checkpointsCompleted} / {progress.totalCheckpointsPossible || 5}
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div
+              className="progress-bar-fill h-full rounded-full"
+              style={{
+                width: `${progress.accuracyPercent}%`,
+                backgroundColor: 'var(--accent-bg)'
+              }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Run Outcome Distribution Strip */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
         <div className="theme-card-subtle p-4">
           <span className="text-xs font-semibold text-[var(--text-muted)]">Total Runs</span>
@@ -52,28 +138,46 @@ export function RunHistoryTab({ runs, onClearHistory }) {
             Demonstrated Understanding
           </span>
           <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
-            {demonstratedCount}
+            {progress.questionsSolved}
           </div>
         </div>
         <div className="theme-card p-4">
           <span className="text-xs font-semibold text-[var(--text-muted)]">Developing</span>
           <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
-            {developingCount}
+            {progress.developingCount}
           </div>
         </div>
         <div className="theme-card p-4">
           <span className="text-xs font-semibold text-[var(--text-muted)]">Getting Started</span>
           <div className="mt-1 font-mono text-2xl font-bold text-[var(--text-primary)]">
-            {gettingStartedCount}
+            {progress.gettingStartedCount}
           </div>
         </div>
       </div>
 
-      {/* Responsive Card Grid of Past Runs */}
+      {/* Responsive Card Grid of Past Runs or Rich Empty State */}
       {runs.length === 0 ? (
-        <section className="theme-card-subtle p-6 text-sm text-[var(--text-muted)]">
-          No completed runs yet. Complete a run in Tutor Studio to archive anonymous outcomes and
-          transcripts locally in your browser.
+        <section
+          aria-label="No progress yet"
+          className="theme-card-subtle flex flex-col items-start gap-3 p-6 text-sm text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div>
+            <h3 className="font-bold text-[var(--text-primary)]">No progress recorded yet</h3>
+            <p className="mt-1 text-xs leading-relaxed">
+              Complete your first Binary Search trace in Tutor Studio to unlock real-time Accuracy
+              %, Learning Streak, checkpoint progress bars, and inspectable transcripts.
+            </p>
+          </div>
+          {onGoToTutor && (
+            <button
+              type="button"
+              onClick={onGoToTutor}
+              className="theme-btn theme-btn-cta inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+            >
+              <span>Start Tracing Now</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
         </section>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -95,6 +199,12 @@ export function RunHistoryTab({ runs, onClearHistory }) {
                   </span>
                 </div>
 
+                {run.problemLabel && (
+                  <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">
+                    {run.problemLabel}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-[var(--text-primary)]">
                   <span>Turns: {run.turnCount}/3</span>
                   <span>Hints: {run.hintCount}</span>
@@ -111,7 +221,7 @@ export function RunHistoryTab({ runs, onClearHistory }) {
                   type="button"
                   aria-expanded={isExpanded}
                   onClick={() => setExpandedId(isExpanded ? null : run.id)}
-                  className="inline-flex items-center gap-1 self-start rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)]"
+                  className="inline-flex min-h-[36px] items-center gap-1 self-start rounded-full border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-1 text-xs font-semibold text-[var(--text-primary)]"
                 >
                   <span>{isExpanded ? 'Hide Transcript' : `View Transcript (${messages.length})`}</span>
                   {isExpanded ? (
@@ -152,4 +262,4 @@ export function RunHistoryTab({ runs, onClearHistory }) {
       )}
     </div>
   );
-}
+});

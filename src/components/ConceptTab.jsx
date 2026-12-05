@@ -1,8 +1,26 @@
-import { useState } from 'react';
-import { CheckCircle2, Circle, Clock, Cpu, Layers, Minus, Plus, Square, Target, Volume2 } from 'lucide-react';
+import { memo, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Circle,
+  Clock,
+  Cpu,
+  Layers,
+  Lightbulb,
+  Minus,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  Target,
+  Volume2
+} from 'lucide-react';
 import { CONCEPT_CARD } from '../data/conceptCard.js';
 
-export function ConceptTab({ checkpoints, voiceTutor = null }) {
+export const ConceptTab = memo(function ConceptTab({ checkpoints, voiceTutor = null }) {
   const [openIndex, setOpenIndex] = useState(0);
   const { array, target, requiredPoints } = CONCEPT_CARD.pinnedProblem;
 
@@ -222,6 +240,180 @@ export function ConceptTab({ checkpoints, voiceTutor = null }) {
           );
         })}
       </div>
+      {/* Intuition & Common Mistakes Grid */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="theme-card p-5" aria-label="Binary Search Intuition">
+          <div className="mb-3 flex items-center gap-2 border-b border-[var(--border-color)] pb-2.5">
+            <Lightbulb className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
+            <h3
+              className="rounded-md px-2 py-0.5 text-xs font-bold"
+              style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
+            >
+              Binary Search Intuition &amp; Complexity
+            </h3>
+          </div>
+          <p className="text-xs leading-relaxed text-[var(--text-primary)]">
+            Think of opening a sorted 1,000-page dictionary in the middle: knowing whether your
+            word comes before or after lets you throw away <strong>500 pages in one check</strong>.
+            Repeating that halving cuts <code className="font-mono">n</code> to{' '}
+            <code className="font-mono">n/2</code>, <code className="font-mono">n/4</code>, down to{' '}
+            <code className="font-mono">1</code> in at most{' '}
+            <code className="font-mono font-bold">floor(log2(n)) + 1</code> comparisons (
+            <code className="font-mono">O(log n)</code> time, <code className="font-mono">O(1)</code>{' '}
+            auxiliary space).
+          </p>
+        </section>
+
+        <section className="theme-card p-5" aria-label="Common Binary Search Mistakes">
+          <div className="mb-3 flex items-center gap-2 border-b border-[var(--border-color)] pb-2.5">
+            <AlertTriangle className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
+            <h3
+              className="rounded-md px-2 py-0.5 text-xs font-bold"
+              style={{ backgroundColor: 'var(--badge-coral-bg)', color: 'var(--badge-coral-text)' }}
+            >
+              Common Mistakes to Avoid
+            </h3>
+          </div>
+          <ul className="space-y-1.5 text-xs text-[var(--text-primary)]">
+            <li>
+              <code className="font-mono font-bold">while (low &lt; high)</code> — misses 1-element
+              windows; always use <code className="font-mono">low &lt;= high</code>.
+            </li>
+            <li>
+              <code className="font-mono font-bold">low = mid</code> or{' '}
+              <code className="font-mono font-bold">high = mid</code> — risks infinite loops;
+              exclude checked <code className="font-mono">mid</code> with{' '}
+              <code className="font-mono">+1 / -1</code>.
+            </li>
+            <li>
+              <code className="font-mono font-bold">(low + high) / 2</code> without flooring — causes{' '}
+              <code className="font-mono">array[2.5] === undefined</code> in JavaScript.
+            </li>
+            <li>
+              Starting <code className="font-mono font-bold">high = n</code> — off-by-one out of
+              bounds; arrays are 0-indexed from <code className="font-mono">0</code> to{' '}
+              <code className="font-mono">n - 1</code>.
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      {/* AI Transparency Visual Flow */}
+      <section className="theme-card p-5" aria-label="AI Transparency Guided Pipeline">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2.5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
+            <h3
+              className="rounded-md px-2 py-0.5 text-xs font-bold"
+              style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
+            >
+              AI Transparency: Guided Learning Pipeline
+            </h3>
+          </div>
+          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+            No spoiler policy enforced in code
+          </span>
+        </div>
+
+        <div className="flex flex-col items-stretch gap-2 lg:flex-row lg:items-center">
+          {[
+            'Student Answer',
+            'AI Evaluation',
+            'Hint Generation',
+            'Socratic Feedback',
+            'Progress Tracking'
+          ].map((stage, idx, arr) => (
+            <div key={stage} className="flex flex-1 flex-col items-center gap-1.5 lg:flex-row">
+              <div className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-subtle)] px-3 py-2.5 text-center font-mono text-xs font-bold text-[var(--text-primary)]">
+                {stage}
+              </div>
+              {idx < arr.length - 1 && (
+                <>
+                  <ArrowDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] lg:hidden" aria-hidden="true" />
+                  <ArrowRight className="hidden h-4 w-4 shrink-0 text-[var(--text-muted)] lg:block" aria-hidden="true" />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-3 text-xs leading-relaxed text-[var(--text-muted)]">
+          Unlike open-ended chatbots that hand over solutions immediately, our deterministic state
+          machine intercepts every AI output to verify zero spoiler leakage and cap progressive hints
+          at 2 turns—building genuine algorithmic reasoning.
+        </p>
+      </section>
+
+      {/* Why SocraticStep is Different Comparison */}
+      <section className="theme-card p-5" aria-label="Why SocraticStep is Different">
+        <div className="mb-3 flex items-center gap-2 border-b border-[var(--border-color)] pb-2.5">
+          <Award className="h-4 w-4 text-[var(--text-primary)]" aria-hidden="true" />
+          <h3
+            className="rounded-md px-2 py-0.5 text-xs font-bold"
+            style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
+          >
+            Why SocraticStep is Different
+          </h3>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-[var(--border-color)]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-[var(--border-color)] bg-[var(--bg-subtle)]">
+                <th className="px-3.5 py-2.5 font-bold text-[var(--text-primary)]">Dimension</th>
+                <th className="px-3.5 py-2.5 font-bold text-[var(--text-muted)]">
+                  Traditional AI Chatbots
+                </th>
+                <th className="px-3.5 py-2.5 font-bold text-[var(--text-primary)]">
+                  <span className="inline-flex items-center gap-1">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    SocraticStep Companion
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-color)]">
+              {[
+                [
+                  'Pedagogy',
+                  'Dumps full answer immediately on request',
+                  'Guided reasoning: refuses spoilers & teaches step-by-step'
+                ],
+                [
+                  'Hints Control',
+                  'Unlimited hand-holding without structure',
+                  'Controlled hints: max 2 progressive hints across 3 turns'
+                ],
+                [
+                  'Validation',
+                  'Prone to LLM hallucinated trace math',
+                  'Deterministic step validation across 5 trace checkpoints'
+                ],
+                [
+                  'Analytics',
+                  'Unmeasured chat scrollback',
+                  'Real-time Accuracy %, Streak, Checkpoints & Study Receipt'
+                ],
+                [
+                  'Engagement',
+                  'Passive text reading',
+                  'Active learning: 3D tiles, trace tables, voice & code sandbox'
+                ]
+              ].map(([dim, trad, socratic]) => (
+                <tr key={dim} className="bg-[var(--bg-card)]">
+                  <td className="px-3.5 py-2 font-mono font-bold text-[var(--text-primary)]">
+                    {dim}
+                  </td>
+                  <td className="px-3.5 py-2 text-[var(--text-muted)]">{trad}</td>
+                  <td className="px-3.5 py-2 font-semibold text-[var(--text-primary)]">
+                    {socratic}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
-}
+});
