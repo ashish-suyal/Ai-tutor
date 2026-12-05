@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Lock, RotateCcw, Sliders, Zap } from 'lucide-react';
 import { ArrayStage3D } from './ArrayStage3D.jsx';
 import { BinarySearchGraphs } from './BinarySearchGraphs.jsx';
+import { DEFAULT_PROBLEM_ID } from '../data/binarySearchProblems.js';
 
 const GENERIC_INDICES = Array.from({ length: 9 }, (_, i) => i);
 
@@ -45,7 +46,15 @@ const ABSENT_STEPS = [
   }
 ];
 
-export function VisualLabTab({ isCompleted, replayStep, onReplayStepChange, checkpoints, lang }) {
+export function VisualLabTab({
+  isCompleted,
+  replayStep,
+  onReplayStepChange,
+  checkpoints,
+  lang,
+  activeProblemId = DEFAULT_PROBLEM_ID,
+  onSelectProblem
+}) {
   const [rotX, setRotX] = useState(12);
   const [rotY, setRotY] = useState(-8);
   const [elevation, setElevation] = useState(24);
@@ -252,7 +261,11 @@ export function VisualLabTab({ isCompleted, replayStep, onReplayStepChange, chec
       </section>
 
       {/* Interactive Binary Search Graphs */}
-      <BinarySearchGraphs isCompleted={isCompleted} replayStep={replayStep} />
+      <BinarySearchGraphs
+        isCompleted={isCompleted}
+        replayStep={replayStep}
+        activeProblemId={activeProblemId}
+      />
 
       {/* 2. Target 31 3D Replay & Linear vs Binary Search Race (Post-Run Only) */}
       {!isCompleted ? (
@@ -274,6 +287,8 @@ export function VisualLabTab({ isCompleted, replayStep, onReplayStepChange, chec
             onStepChange={onReplayStepChange}
             checkpoints={checkpoints}
             lang={lang}
+            activeProblemId={activeProblemId}
+            onSelectProblem={onSelectProblem}
           />
 
           <section

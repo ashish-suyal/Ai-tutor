@@ -8,21 +8,8 @@ export const OFFICIAL_TEST_CASES = [
 ];
 
 export const STARTER_CODE = `function binarySearch(arr, target) {
-  let low = 0;
-  let high = arr.length - 1;
-
-  while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    if (arr[mid] === target) {
-      return mid;
-    } else if (arr[mid] < target) {
-      low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
-  }
-
-  return -1;
+  // Implement iterative Binary Search (O(log n) time, O(1) space)
+  // Return zero-based index of target, or -1 if not present.
 }`;
 
 export function buildWorkerScript(userCode) {
@@ -76,12 +63,15 @@ self.onmessage = function(event) {
     );
 
     const results = tests.map(function(tc) {
+      const start = performance.now();
       const actual = fn(tc.arr.slice(), tc.target);
+      const runtimeMs = Number((performance.now() - start).toFixed(2));
       return {
         id: tc.id,
         passed: actual === tc.expected,
         actual: actual === undefined ? 'undefined' : actual,
-        expected: tc.expected
+        expected: tc.expected,
+        runtimeMs: runtimeMs
       };
     });
 
@@ -96,7 +86,10 @@ self.onmessage = function(event) {
 `;
 }
 
-export function runBinarySearchTestsInWorker(userCode, { timeoutMs = 1000 } = {}) {
+export function runBinarySearchTestsInWorker(
+  userCode,
+  { timeoutMs = 1000, tests = OFFICIAL_TEST_CASES } = {}
+) {
   if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || !URL?.createObjectURL) {
     return Promise.resolve({
       ok: false,
@@ -153,6 +146,6 @@ export function runBinarySearchTestsInWorker(userCode, { timeoutMs = 1000 } = {}
       });
     };
 
-    worker.postMessage({ tests: OFFICIAL_TEST_CASES });
+    worker.postMessage({ tests: Array.isArray(tests) && tests.length > 0 ? tests : OFFICIAL_TEST_CASES });
   });
 }

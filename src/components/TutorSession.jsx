@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Eye, FileText, Lock, MessageSquare, Mic, MicOff, ScanSearch, Send, Square, Table2, Volume2 } from 'lucide-react';
 import { CONCEPT_CARD } from '../data/conceptCard.js';
+import {
+  DEFAULT_PROBLEM_ID,
+  computeBinarySearchTrace,
+  getProblemById
+} from '../data/binarySearchProblems.js';
 import { UI_COPY } from '../data/i18n.js';
 import { ActionBadge } from './Badge.jsx';
 
@@ -70,8 +75,10 @@ function buildTraceTextFromTable(rows, finalIndex, inspectedCount) {
   return lines.join('\n');
 }
 
-function WorkedSolutionCard() {
-  const { iterations } = CONCEPT_CARD.referenceSolution;
+function WorkedSolutionCard({ activeProblemId = DEFAULT_PROBLEM_ID }) {
+  const problem = getProblemById(activeProblemId);
+  const trace = computeBinarySearchTrace(problem.array, problem.target);
+  const { iterations } = trace;
 
   return (
     <div className="mt-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)] p-3.5 text-xs">
@@ -93,26 +100,37 @@ function WorkedSolutionCard() {
             </tr>
           </thead>
           <tbody>
-            {iterations.map((row) => (
-              <tr
-                key={row.iteration}
-                className="border-b border-[var(--border-subtle)] text-[var(--text-primary)] last:border-b-0"
-              >
-                <td className="py-1.5 pr-3">{row.iteration}</td>
-                <td className="py-1.5 pr-3">{row.low}</td>
-                <td className="py-1.5 pr-3">{row.high}</td>
-                <td className="py-1.5 pr-3 font-bold">
-                  <span
-                    className="rounded px-1.5 py-0.5"
-                    style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
-                  >
-                    {row.mid}
-                  </span>
-                </td>
-                <td className="py-1.5 pr-3">{row.midValue}</td>
-                <td className="py-1.5">{row.comparison} → {row.update}</td>
+            {iterations.length === 0 ? (
+              <tr className="text-[var(--text-primary)]">
+                <td className="py-1.5 pr-3">0</td>
+                <td className="py-1.5 pr-3">0</td>
+                <td className="py-1.5 pr-3">-1</td>
+                <td className="py-1.5 pr-3">—</td>
+                <td className="py-1.5 pr-3">—</td>
+                <td className="py-1.5">Empty array → loop skipped, return -1</td>
               </tr>
-            ))}
+            ) : (
+              iterations.map((row) => (
+                <tr
+                  key={row.iteration}
+                  className="border-b border-[var(--border-subtle)] text-[var(--text-primary)] last:border-b-0"
+                >
+                  <td className="py-1.5 pr-3">{row.iteration}</td>
+                  <td className="py-1.5 pr-3">{row.low}</td>
+                  <td className="py-1.5 pr-3">{row.high}</td>
+                  <td className="py-1.5 pr-3 font-bold">
+                    <span
+                      className="rounded px-1.5 py-0.5"
+                      style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
+                    >
+                      {row.mid}
+                    </span>
+                  </td>
+                  <td className="py-1.5 pr-3">{row.midValue}</td>
+                  <td className="py-1.5">{row.comparison} → {row.update}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -123,7 +141,7 @@ function WorkedSolutionCard() {
       >
         <div>
           <span className="block text-[10px] uppercase text-[var(--text-muted)]">Target element</span>
-          <span className="font-bold">31</span>
+          <span className="font-bold">{problem.target}</span>
         </div>
         <div>
           <span className="block text-[10px] uppercase text-[var(--text-muted)]">Found at index</span>
@@ -131,24 +149,21 @@ function WorkedSolutionCard() {
             className="rounded px-1.5 py-0.5 font-bold"
             style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
           >
-            5
+            {trace.found ? trace.finalIndex : -1}
           </span>
         </div>
         <div>
           <span className="block text-[10px] uppercase text-[var(--text-muted)]">Middle elements inspected</span>
-          <span className="font-bold">3</span>
+          <span className="font-bold">{trace.inspectionsCount}</span>
         </div>
         <div>
           <span className="block text-[10px] uppercase text-[var(--text-muted)]">Search successful</span>
-          <span className="font-bold">Yes</span>
+          <span className="font-bold">{trace.found ? 'Yes' : 'No'}</span>
         </div>
       </div>
 
       <p className="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-        Starting with <code className="font-mono text-[var(--text-primary)]">low = 0</code> and{' '}
-        <code className="font-mono text-[var(--text-primary)]">high = 8</code>, inspecting midpoints{' '}
-        <code className="font-mono text-[var(--text-primary)]">4, 6, 5</code> halves the remaining
-        search window each iteration until <code className="font-mono text-[var(--text-primary)]">array[5] = 31</code>.
+        {trace.summaryText}
       </p>
     </div>
   );
@@ -205,8 +220,11 @@ export function TutorSession({
   lang = 'en',
   onLanguageChange,
   inspectAI = false,
-  voiceTutor = null
+  voiceTutor = null,
+  activeProblemId = DEFAULT_PROBLEM_ID
 }) {
+  const activeProblem = getProblemById(activeProblemId);
+  const activeTrace = computeBinarySearchTrace(activeProblem.array, activeProblem.target);
   const copy = (UI_COPY[lang] || UI_COPY.en).chat;
   const textareaRef = useRef(null);
   const recognitionRef = useRef(null);
@@ -373,14 +391,14 @@ export function TutorSession({
           <p className="leading-relaxed">
             {copy.promptBodyBefore}{' '}
             <code className="rounded border border-[var(--border-color)] bg-[var(--bg-card)] px-1.5 py-0.5 font-mono text-xs">
-              [3, 8, 12, 17, 23, 31, 38, 42, 56]
+              [{activeProblem.array.join(', ')}]
             </code>{' '}
             {copy.promptBodyMid}{' '}
             <code
               className="rounded px-1.5 py-0.5 font-mono text-xs font-bold"
               style={{ backgroundColor: 'var(--accent-bg)', color: 'var(--accent-text)' }}
             >
-              31
+              {activeProblem.target}
             </code>
             . {copy.promptBodyAfter}
           </p>
@@ -410,7 +428,7 @@ export function TutorSession({
                         } else {
                           const spoken =
                             msg.action === 'reveal_solution'
-                              ? `${msg.content} ${CONCEPT_CARD.referenceSolution.summaryText}`
+                              ? `${msg.content} ${activeTrace.summaryText}`
                               : msg.content;
                           voiceTutor.speak(spoken, msg.id);
                         }
@@ -441,7 +459,9 @@ export function TutorSession({
                 </div>
               </div>
               <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
-              {!isLearner && msg.action === 'reveal_solution' && <WorkedSolutionCard />}
+              {!isLearner && msg.action === 'reveal_solution' && (
+                <WorkedSolutionCard activeProblemId={activeProblem.id} />
+              )}
               {!isLearner && inspectAI && msg.xray && <XrayPanel xray={msg.xray} />}
             </div>
           );

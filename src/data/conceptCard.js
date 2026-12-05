@@ -1,3 +1,8 @@
+import { computeBinarySearchTrace, getProblemById } from './binarySearchProblems.js';
+
+const defaultProblem = getProblemById('official-31');
+const defaultTrace = computeBinarySearchTrace(defaultProblem.array, defaultProblem.target);
+
 export const CONCEPT_CARD = Object.freeze({
   topic: 'Binary Search',
   preconditions: 'Ascending sorted array with distinct elements, 0-based indexing',
@@ -13,8 +18,8 @@ export const CONCEPT_CARD = Object.freeze({
     space: 'O(1)'
   },
   pinnedProblem: {
-    array: [3, 8, 12, 17, 23, 31, 38, 42, 56],
-    target: 31,
+    array: defaultProblem.array,
+    target: defaultProblem.target,
     requiredPoints: [
       { key: 'initialBounds', label: 'Initial low and high' },
       { key: 'midSequence', label: 'mid and array[mid] per iteration' },
@@ -24,50 +29,11 @@ export const CONCEPT_CARD = Object.freeze({
     ]
   },
   referenceSolution: {
-    iterations: [
-      {
-        iteration: 1,
-        low: 0,
-        high: 8,
-        mid: 4,
-        midValue: 23,
-        comparison: '23 < 31',
-        update: 'low = 5',
-        nextLow: 5,
-        nextHigh: 8
-      },
-      {
-        iteration: 2,
-        low: 5,
-        high: 8,
-        mid: 6,
-        midValue: 38,
-        comparison: '38 > 31',
-        update: 'high = 5',
-        nextLow: 5,
-        nextHigh: 5
-      },
-      {
-        iteration: 3,
-        low: 5,
-        high: 5,
-        mid: 5,
-        midValue: 31,
-        comparison: '31 == 31',
-        update: 'Found at index 5',
-        nextLow: 5,
-        nextHigh: 5
-      }
-    ],
-    midSequence: [4, 6, 5],
-    finalIndex: 5,
-    inspectionCount: 3,
-    summaryText: [
-      'Iteration 1: low = 0, high = 8 -> mid = floor((0 + 8) / 2) = 4, array[4] = 23. Since 23 < 31, set low = 5.',
-      'Iteration 2: low = 5, high = 8 -> mid = floor((5 + 8) / 2) = 6, array[6] = 38. Since 38 > 31, set high = 5.',
-      'Iteration 3: low = 5, high = 5 -> mid = floor((5 + 5) / 2) = 5, array[5] = 31. Match found at index 5.',
-      'Total middle elements inspected: 3 (indices 4, 6, 5).'
-    ].join('\n')
+    iterations: defaultTrace.iterations,
+    midSequence: defaultTrace.midSequence,
+    finalIndex: defaultTrace.finalIndex,
+    inspectionCount: defaultTrace.inspectionsCount,
+    summaryText: defaultTrace.summaryText
   }
 });
 

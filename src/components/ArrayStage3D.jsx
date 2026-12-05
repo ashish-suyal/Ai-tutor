@@ -11,29 +11,75 @@ import {
   Play
 } from 'lucide-react';
 import { CONCEPT_CARD } from '../data/conceptCard.js';
+import {
+  BINARY_SEARCH_PROBLEMS,
+  DEFAULT_PROBLEM_ID,
+  computeBinarySearchTrace,
+  getProblemById
+} from '../data/binarySearchProblems.js';
 import { UI_COPY } from '../data/i18n.js';
 
-export const REPLAY_STEPS = [
-  {
-    id: 'init',
-    label: 'Init',
-    low: 0,
-    high: 8,
-    mid: null,
-    summary: 'Initialize low = 0, high = 8 across all 9 elements.'
-  },
-  ...CONCEPT_CARD.referenceSolution.iterations.map((iter) => ({
-    id: `iter-${iter.iteration}`,
-    label: `Iter ${iter.iteration}`,
-    low: iter.low,
-    high: iter.high,
-    mid: iter.mid,
-    midValue: iter.midValue,
-    summary: `low=${iter.low}, high=${iter.high}, mid=${iter.mid} -> array[${iter.mid}]=${iter.midValue} (${iter.comparison}; ${iter.update})`
-  }))
-];
+export function buildReplaySteps(problemId = DEFAULT_PROBLEM_ID) {
+  const problem = getProblemById(problemId);
+  const trace = computeBinarySearchTrace(problem.array, problem.target);
+  if (problem.array.length === 0) {
+    return [
+      {
+        id: 'init',
+        label: 'Init',
+        low: 0,
+        high: -1,
+        mid: null,
+        summary: `Empty array []: low = 0 > high = -1 -> loop terminates immediately, return -1.`
+      }
+    ];
+  }
 
-export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints, lang = 'en' }) {
+  const steps = [
+    {
+      id: 'init',
+      label: 'Init',
+      low: 0,
+      high: problem.array.length - 1,
+      mid: null,
+      summary: `Initialize low = 0, high = ${problem.array.length - 1} across ${problem.array.length} ${problem.array.length === 1 ? 'element' : 'elements'}.`
+    },
+    ...trace.iterations.map((iter) => ({
+      id: `iter-${iter.iteration}`,
+      label: `Iter ${iter.iteration}`,
+      low: iter.low,
+      high: iter.high,
+      mid: iter.mid,
+      midValue: iter.midValue,
+      summary: `low=${iter.low}, high=${iter.high}, mid=${iter.mid} -> array[${iter.mid}]=${iter.midValue} (${iter.comparison}; ${iter.update})`
+    }))
+  ];
+
+  if (!trace.found) {
+    steps.push({
+      id: 'terminated',
+      label: 'End',
+      low: trace.finalLow,
+      high: trace.finalHigh,
+      mid: null,
+      summary: `low=${trace.finalLow} > high=${trace.finalHigh}: target ${problem.target} is absent, return -1.`
+    });
+  }
+
+  return steps;
+}
+
+export const REPLAY_STEPS = buildReplaySteps(DEFAULT_PROBLEM_ID);
+
+export function ArrayStage3D({
+  isCompleted,
+  stepIndex,
+  onStepChange,
+  checkpoints,
+  lang = 'en',
+  activeProblemId = DEFAULT_PROBLEM_ID,
+  onSelectProblem
+}) {
   const copy = (UI_COPY[lang] || UI_COPY.en).stage;
   const [showRequirements, setShowRequirements] = useState(false);
   const [is3DMode, setIs3DMode] = useState(() => {
@@ -44,8 +90,11 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
   });
   const tiltRef = useRef(null);
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
-  const { array, target, requiredPoints } = CONCEPT_CARD.pinnedProblem;
-  const activeStep = isCompleted ? REPLAY_STEPS[stepIndex] || REPLAY_STEPS[0] : null;
+  const problem = getProblemById(activeProblemId);
+  const replaySteps = buildReplaySteps(problem.id);
+  const { array, target } = problem;
+  const { requiredPoints } = CONCEPT_CARD.pinnedProblem;
+  const activeStep = isCompleted ? replaySteps[stepIndex] || replaySteps[0] : null;
 
   useEffect(() => {
     if (!isCompleted) {
@@ -71,7 +120,7 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
     if (!isCompleted || !isAutoPlaying) return undefined;
     const timer = window.setInterval(() => {
       onStepChange((prev) => {
-        if (prev >= REPLAY_STEPS.length - 1) {
+        if (prev >= replaySteps.length - 1) {
           setIsAutoPlaying(false);
           return prev;
         }
@@ -79,7 +128,7 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
       });
     }, 1350);
     return () => window.clearInterval(timer);
-  }, [isCompleted, isAutoPlaying, onStepChange]);
+  }, [isCompleted, isAutoPlaying, onStepChange, replaySteps.length]);
 
   // 60fps global cursor parallax (±9deg) via rAF lerp + CSS vars
   useEffect(() => {
@@ -158,7 +207,7 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
       setIsAutoPlaying(false);
       return;
     }
-    if (stepIndex >= REPLAY_STEPS.length - 1) {
+    if (stepIndex >= replaySteps.length - 1) {
       onStepChange(0);
     }
     setIsAutoPlaying(true);
@@ -186,6 +235,20 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
           <span className="rounded-full bg-white px-3 py-0.5 font-mono text-xs font-semibold text-[#191A23]">
             {copy.target}: {target}
           </span>
+          {onSelectProblem && (
+            <select
+              aria-label="Select Binary Search problem"
+              value={problem.id}
+              onChange={(e) => onSelectProblem(e.target.value)}
+              className="rounded-full border border-white/25 bg-white/10 px-3 py-1 font-mono text-xs font-semibold text-white transition-colors hover:border-white focus:outline-none"
+            >
+              {BINARY_SEARCH_PROBLEMS.map((p) => (
+                <option key={p.id} value={p.id} className="bg-[#191A23] text-white">
+                  {p.id === DEFAULT_PROBLEM_ID ? `${p.label} [Official]` : p.label}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -243,8 +306,9 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
       >
         <div
           ref={tiltRef}
-          className="stage-3d-tilt grid min-w-[460px] grid-cols-9 gap-1.5 sm:min-w-0 sm:gap-2"
+          className={`stage-3d-tilt grid gap-1.5 sm:gap-2 ${array.length > 5 ? 'min-w-[460px] sm:min-w-0' : ''}`}
           style={{
+            gridTemplateColumns: `repeat(${Math.max(array.length, 1)}, minmax(0, 1fr))`,
             '--stage-rx': '0deg',
             '--stage-ry': '0deg',
             transform: is3DMode
@@ -254,7 +318,12 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
           role="group"
           aria-label="3D Binary Search array tiles with 0-based indices"
         >
-          {array.map((value, idx) => {
+          {array.length === 0 ? (
+            <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-white/25 bg-white/5 px-4 text-center font-mono text-xs text-slate-300">
+              Empty array [] — low = 0, high = -1 (loop does not execute; returns -1)
+            </div>
+          ) : (
+            array.map((value, idx) => {
             const isEliminated = activeStep
               ? idx < activeStep.low || idx > activeStep.high
               : false;
@@ -349,7 +418,8 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
                 </span>
               </div>
             );
-          })}
+          })
+          )}
         </div>
       </div>
 
@@ -399,7 +469,7 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
             </div>
 
             <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Replay step selector">
-              {REPLAY_STEPS.map((step, idx) => (
+              {replaySteps.map((step, idx) => (
                 <button
                   key={step.id}
                   type="button"
@@ -424,8 +494,8 @@ export function ArrayStage3D({ isCompleted, stepIndex, onStepChange, checkpoints
 
             <button
               type="button"
-              onClick={() => handleManualStep(Math.min(REPLAY_STEPS.length - 1, stepIndex + 1))}
-              disabled={stepIndex === REPLAY_STEPS.length - 1}
+              onClick={() => handleManualStep(Math.min(replaySteps.length - 1, stepIndex + 1))}
+              disabled={stepIndex === replaySteps.length - 1}
               aria-label="Next replay step"
               className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-medium text-white hover:border-white disabled:cursor-not-allowed disabled:opacity-40"
             >

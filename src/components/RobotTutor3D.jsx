@@ -86,17 +86,15 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
       const s = sensitivityRef.current;
       const ry = (current.x * 22 * s).toFixed(2);
       const rx = (-current.y * 14 * s).toFixed(2);
-      const px = (current.x * 8 * s).toFixed(2);
-      const py = (current.y * 5 * s).toFixed(2);
+      const px = (current.x * 9 * s).toFixed(2);
+      const py = (current.y * 6 * s).toFixed(2);
       const torsoY = (current.x * 7 * s).toFixed(2);
-      const antY = (current.x * 10 * s).toFixed(2);
 
       el.style.setProperty('--rx', `${rx}deg`);
       el.style.setProperty('--ry', `${ry}deg`);
       el.style.setProperty('--px', `${px}px`);
       el.style.setProperty('--py', `${py}px`);
       el.style.setProperty('--torso-ry', `${torsoY}deg`);
-      el.style.setProperty('--ant-ry', `${antY}deg`);
 
       if (
         Math.abs(target.x - current.x) > 0.001 ||
@@ -211,8 +209,11 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
         </div>
       </div>
 
-      {/* Pure CSS 3D Robot Stage */}
-      <div className="robot-stage-3d relative flex h-52 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)]">
+      {/* Multi-Layered Glossy 3D SVG Humanoid AI Companion */}
+      <div
+        className="robot-stage-3d relative flex h-56 items-center justify-center overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-subtle)]"
+        style={{ perspective: '1000px' }}
+      >
         <div
           className={`robot-preserve-3d relative flex flex-col items-center ${
             isMoving ? 'robot-patrol' : 'robot-float'
@@ -223,115 +224,354 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
               activeDance ? 'robot-dance-body' : ''
             }`}
           >
-            {/* Antenna (trails slightly with --ant-ry) */}
+            {/* 1. Spherical Glossy White Helmet (translateZ(22px)) + 2. Curved Black Visor (translateZ(32px)) */}
             <div
-              className="flex flex-col items-center"
-              style={{ transform: 'rotateY(var(--ant-ry))' }}
-            >
-              <span
-                className="h-2.5 w-2.5 rounded-full border border-[var(--robot-body-border)]"
-                style={{
-                  backgroundColor: coreColor,
-                  boxShadow: `0 0 8px ${coreColor}`
-                }}
-              />
-              <span className="h-2.5 w-1 bg-[var(--robot-limb)]" />
-            </div>
-
-            {/* 3D Head Cube (Mouse Tracking via --rx/--ry) */}
-            <div
-              className={`robot-preserve-3d relative flex h-16 w-20 flex-col items-center justify-center rounded-2xl border-2 ${
+              className={`robot-preserve-3d relative h-[78px] w-[104px] ${
                 robotState === 'misconception' ? 'robot-head-shake' : ''
               }`}
               style={{
-                backgroundColor: 'var(--robot-body)',
-                borderColor: 'var(--robot-body-border)',
-                transform: 'rotateX(var(--rx)) rotateY(var(--ry)) translateZ(14px)',
-                boxShadow: '0 4px 0 rgba(15, 23, 42, 0.35)'
+                transform: 'rotateX(var(--rx)) rotateY(var(--ry)) translateZ(22px)'
               }}
             >
-              {/* Visor */}
-              <div
-                className="flex h-10 w-16 flex-col items-center justify-center gap-1.5 rounded-xl bg-[#0B1120] px-2"
-                style={{ border: '1px solid var(--robot-visor)' }}
+              {/* Layer A: Pearl-White Spherical Helmet + Matte-Black Recessed Ear-Pods */}
+              <svg
+                viewBox="0 0 104 78"
+                className="h-full w-full overflow-visible drop-shadow-[0_6px_12px_rgba(15,23,42,0.22)]"
+                aria-hidden="true"
               >
-                {/* Shifting Eyes / Pupils via --px / --py */}
-                <div
-                  className="flex w-full items-center justify-around"
-                  style={{ transform: 'translate3d(var(--px), var(--py), 0)' }}
-                >
-                  <span
-                    className="robot-eye-blink h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: 'var(--robot-visor)' }}
-                  />
-                  <span
-                    className="robot-eye-blink h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: 'var(--robot-visor)' }}
-                  />
-                </div>
+                <defs>
+                  <radialGradient id="helmetPearlGrad" cx="32%" cy="24%" r="76%">
+                    <stop offset="0%" stopColor="#FFFFFF" />
+                    <stop offset="52%" stopColor="#F1F5F9" />
+                    <stop offset="86%" stopColor="#CBD5E1" />
+                    <stop offset="100%" stopColor="#94A3B8" />
+                  </radialGradient>
+                  <linearGradient id="earPodGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="#334155" />
+                    <stop offset="55%" stopColor="#0F172A" />
+                    <stop offset="100%" stopColor="#020617" />
+                  </linearGradient>
+                </defs>
 
-                {/* Equalizer Mouth */}
-                <div className="flex h-2.5 items-end justify-center gap-0.5">
-                  {isSpeaking ? (
-                    [0, 120, 240, 80].map((delay, idx) => (
-                      <span
-                        key={idx}
-                        className="voice-eq-bar h-2.5 w-1 rounded-full"
-                        style={{
-                          backgroundColor: 'var(--robot-visor)',
-                          animationDelay: `${delay}ms`
-                        }}
-                      />
-                    ))
-                  ) : (
-                    <span
-                      className="h-0.5 w-6 rounded-full"
-                      style={{ backgroundColor: 'var(--robot-visor)' }}
-                    />
-                  )}
-                </div>
+                {/* Left & Right Matte-Black Recessed Ear-Pods */}
+                <rect x="2" y="25" width="11" height="28" rx="5.5" fill="url(#earPodGrad)" stroke="#475569" strokeWidth="1" />
+                <circle cx="7.5" cy="39" r="2.2" fill="#22D3EE" opacity="0.75" />
+                <rect x="91" y="25" width="11" height="28" rx="5.5" fill="url(#earPodGrad)" stroke="#475569" strokeWidth="1" />
+                <circle cx="96.5" cy="39" r="2.2" fill="#22D3EE" opacity="0.75" />
+
+                {/* Spherical Pearl-White Helmet Shell */}
+                <rect
+                  x="10"
+                  y="3"
+                  width="84"
+                  height="72"
+                  rx="36"
+                  fill="url(#helmetPearlGrad)"
+                  stroke="#CBD5E1"
+                  strokeWidth="1.2"
+                />
+                {/* Top-Left Specular Highlight */}
+                <ellipse
+                  cx="34"
+                  cy="16"
+                  rx="16"
+                  ry="6.5"
+                  transform="rotate(-14 34 16)"
+                  fill="#FFFFFF"
+                  opacity="0.82"
+                />
+              </svg>
+
+              {/* Layer B: Curved Glossy Black Visor + Neon Cyan LED Halo + Expressive Eyes (translateZ(32px)) */}
+              <div
+                className="robot-preserve-3d pointer-events-none absolute inset-x-[15px] top-[15px] h-[50px]"
+                style={{ transform: 'translateZ(10px)' }}
+              >
+                <svg
+                  viewBox="0 0 74 50"
+                  className="h-full w-full overflow-visible"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="visorGlassGrad" x1="0" y1="0" x2="0.2" y2="1">
+                      <stop offset="0%" stopColor="#111827" />
+                      <stop offset="45%" stopColor="#030712" />
+                      <stop offset="100%" stopColor="#0F172A" />
+                    </linearGradient>
+                    <linearGradient id="visorSheenGrad" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.24" />
+                      <stop offset="48%" stopColor="#FFFFFF" stopOpacity="0.04" />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                    </linearGradient>
+                    <filter id="cyanLedGlow" x="-30%" y="-30%" width="160%" height="160%">
+                      <feGaussianBlur stdDeviation="2.2" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                    <radialGradient id="eyeVioletBlue" cx="38%" cy="35%" r="65%">
+                      <stop offset="0%" stopColor="#E0F2FE" />
+                      <stop offset="45%" stopColor="#38BDF8" />
+                      <stop offset="100%" stopColor="#6366F1" />
+                    </radialGradient>
+                  </defs>
+
+                  {/* Curved Glass Visor Path with Gentle Wavy Smile Contour at Bottom */}
+                  <path
+                    d="M 10 4 Q 37 1 64 4 Q 72 6 72 22 Q 72 40 58 43 Q 47 45 37 47 Q 27 45 16 43 Q 2 40 2 22 Q 2 6 10 4 Z"
+                    fill="url(#visorGlassGrad)"
+                    stroke="#22D3EE"
+                    strokeWidth="2"
+                    filter="url(#cyanLedGlow)"
+                  />
+
+                  {/* Expressive Eyes Group Tracking Cursor (--px, --py) */}
+                  <g
+                    style={{
+                      transform: 'translate3d(var(--px), var(--py), 0)'
+                    }}
+                  >
+                    {robotState === 'celebrate' ? (
+                      <>
+                        <path
+                          d="M 17 25 Q 23 17 29 25"
+                          fill="none"
+                          stroke="#38BDF8"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                          filter="url(#cyanLedGlow)"
+                        />
+                        <path
+                          d="M 45 25 Q 51 17 57 25"
+                          fill="none"
+                          stroke="#38BDF8"
+                          strokeWidth="3.2"
+                          strokeLinecap="round"
+                          filter="url(#cyanLedGlow)"
+                        />
+                      </>
+                    ) : robotState === 'thinking' ? (
+                      <>
+                        <rect
+                          x="16"
+                          y="20"
+                          width="14"
+                          height="5.5"
+                          rx="2.75"
+                          fill="#22D3EE"
+                          filter="url(#cyanLedGlow)"
+                          className="animate-pulse"
+                        />
+                        <rect
+                          x="44"
+                          y="20"
+                          width="14"
+                          height="5.5"
+                          rx="2.75"
+                          fill="#22D3EE"
+                          filter="url(#cyanLedGlow)"
+                          className="animate-pulse"
+                        />
+                      </>
+                    ) : (
+                      <g className="robot-eye-blink" style={{ transformOrigin: '37px 23px' }}>
+                        <circle
+                          cx="23"
+                          cy="23"
+                          r="6.2"
+                          fill="url(#eyeVioletBlue)"
+                          filter="url(#cyanLedGlow)"
+                          className={isSpeaking ? 'animate-pulse' : ''}
+                        />
+                        <circle cx="21" cy="20.8" r="1.8" fill="#FFFFFF" opacity="0.92" />
+                        <circle
+                          cx="51"
+                          cy="23"
+                          r="6.2"
+                          fill="url(#eyeVioletBlue)"
+                          filter="url(#cyanLedGlow)"
+                          className={isSpeaking ? 'animate-pulse' : ''}
+                        />
+                        <circle cx="49" cy="20.8" r="1.8" fill="#FFFFFF" opacity="0.92" />
+                      </g>
+                    )}
+                  </g>
+
+                  {/* Subtle Diagonal Glass Reflection Sheen */}
+                  <path
+                    d="M 11 5 Q 37 2 55 5 L 24 38 Q 10 35 4 22 Q 4 7 11 5 Z"
+                    fill="url(#visorSheenGrad)"
+                  />
+                </svg>
               </div>
             </div>
 
-            {/* Neck */}
-            <div className="h-1.5 w-5 bg-[var(--robot-limb)]" />
-
-            {/* Torso + Articulated Left/Right Arms (leans subtly via --torso-ry) */}
+            {/* 3. Matte-Black Cylindrical Neck Joint */}
             <div
-              className="robot-preserve-3d relative flex items-start justify-center"
+              className="relative -mt-1 h-3 w-7 rounded-b-md border border-slate-700"
+              style={{
+                background: 'linear-gradient(90deg, #0F172A 0%, #334155 45%, #020617 100%)',
+                transform: 'translateZ(10px)'
+              }}
+              aria-hidden="true"
+            />
+
+            {/* Torso (translateZ(12px)) + Embedded Chest Screen (translateZ(20px)) + Articulated Arms (translateZ(14px)) */}
+            <div
+              className="robot-preserve-3d relative -mt-0.5 flex items-start justify-center"
               style={{ transform: 'rotateY(var(--torso-ry))' }}
             >
+              {/* Left Articulated Mechanical Arm (translateZ(14px)) */}
               <div
-                className={`mr-1.5 mt-1 h-12 w-3 rounded-full border border-[var(--robot-body-border)] ${
+                className={`robot-preserve-3d -mr-1.5 mt-1 ${
                   activeDance ? 'robot-dance-arm-l' : ''
                 }`}
                 style={{
-                  backgroundColor: 'var(--robot-limb)',
-                  transform: !activeDance && robotState === 'idle' ? 'rotateZ(8deg)' : undefined
-                }}
-              />
-
-              <div
-                className="flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2"
-                style={{
-                  backgroundColor: 'var(--robot-body)',
-                  borderColor: 'var(--robot-body-border)',
-                  transform: 'translateZ(8px)',
-                  boxShadow: '0 4px 0 rgba(15, 23, 42, 0.35)'
+                  transformOrigin: '14px 7px',
+                  transform:
+                    !activeDance && robotState === 'idle'
+                      ? 'translateZ(14px) rotateZ(10deg)'
+                      : 'translateZ(14px)'
                 }}
               >
-                <span
-                  className="h-5 w-5 rounded-full border border-white/30"
-                  style={{
-                    backgroundColor: coreColor,
-                    boxShadow: `0 0 12px ${coreColor}`
-                  }}
-                />
-                <span className="mt-1.5 h-1 w-8 rounded-full bg-slate-500/40" />
+                <svg viewBox="0 0 24 58" className="h-[58px] w-[24px] overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="armPearlL" x1="0" y1="0" x2="1" y2="0.6">
+                      <stop offset="0%" stopColor="#FFFFFF" />
+                      <stop offset="65%" stopColor="#E2E8F0" />
+                      <stop offset="100%" stopColor="#94A3B8" />
+                    </linearGradient>
+                  </defs>
+                  {/* Shoulder Ball Joint */}
+                  <circle cx="14" cy="7" r="6" fill="#0F172A" stroke="#475569" strokeWidth="1" />
+                  {/* Glossy White Upper Arm */}
+                  <rect x="7" y="10" width="11" height="22" rx="5.5" fill="url(#armPearlL)" stroke="#CBD5E1" strokeWidth="1" />
+                  {/* Elbow Ball Joint */}
+                  <circle cx="12.5" cy="33" r="4.5" fill="#0F172A" stroke="#475569" strokeWidth="1" />
+                  {/* Curved Futuristic Robotic Hand */}
+                  <path d="M 7 35 Q 12.5 34 18 35 L 17 49 Q 12.5 54 8 49 Z" fill="url(#armPearlL)" stroke="#CBD5E1" strokeWidth="1" />
+                  <circle cx="12.5" cy="45" r="2" fill="#22D3EE" opacity="0.8" />
+                </svg>
               </div>
 
+              {/* Glossy White Torso (translateZ(12px)) + Interactive Chest Display Screen (translateZ(20px)) */}
               <div
-                className={`ml-1.5 mt-1 h-12 w-3 rounded-full border border-[var(--robot-body-border)] ${
+                className="robot-preserve-3d relative h-[76px] w-[76px]"
+                style={{ transform: 'translateZ(12px)' }}
+              >
+                <svg
+                  viewBox="0 0 76 76"
+                  className="h-full w-full overflow-visible drop-shadow-[0_8px_14px_rgba(15,23,42,0.2)]"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <radialGradient id="torsoPearlGrad" cx="30%" cy="22%" r="78%">
+                      <stop offset="0%" stopColor="#FFFFFF" />
+                      <stop offset="55%" stopColor="#F1F5F9" />
+                      <stop offset="88%" stopColor="#CBD5E1" />
+                      <stop offset="100%" stopColor="#94A3B8" />
+                    </radialGradient>
+                  </defs>
+                  {/* Rounded Pearl-White Torso Shell */}
+                  <path
+                    d="M 14 4 Q 38 0 62 4 Q 73 7 71 26 L 66 58 Q 64 72 38 72 Q 12 72 10 58 L 5 26 Q 3 7 14 4 Z"
+                    fill="url(#torsoPearlGrad)"
+                    stroke="#CBD5E1"
+                    strokeWidth="1.2"
+                  />
+                  {/* Clean Robotic Seam Lines */}
+                  <path
+                    d="M 10 24 Q 38 29 66 24"
+                    fill="none"
+                    stroke="#94A3B8"
+                    strokeOpacity="0.45"
+                    strokeWidth="1"
+                  />
+                  <ellipse cx="26" cy="12" rx="11" ry="4" fill="#FFFFFF" opacity="0.75" />
+                </svg>
+
+                {/* Embedded Matte-Black Chest Display Screen (translateZ(20px)) */}
+                <div
+                  className="absolute left-1/2 top-[19px] flex h-[38px] w-[42px] -translate-x-1/2 items-center justify-center rounded-xl border border-slate-600/80 bg-[#090D16] shadow-inner"
+                  style={{
+                    transform: 'translateX(-50%) translateZ(8px)',
+                    boxShadow: `0 0 12px ${coreColor}44, inset 0 1px 4px rgba(0,0,0,0.85)`
+                  }}
+                >
+                  {isSpeaking ? (
+                    <div className="flex h-5 items-end justify-center gap-1" aria-hidden="true">
+                      {[0, 120, 240, 80].map((delay, idx) => (
+                        <span
+                          key={idx}
+                          className="voice-eq-bar h-4 w-1 rounded-full bg-[#22D3EE]"
+                          style={{
+                            boxShadow: '0 0 6px #22D3EE',
+                            animationDelay: `${delay}ms`
+                          }}
+                        />
+                      ))}
+                    </div>
+                  ) : robotState === 'thinking' ? (
+                    <svg viewBox="0 0 28 28" className="h-6 w-6 animate-spin" aria-hidden="true">
+                      <circle cx="14" cy="14" r="10" fill="none" stroke="#1E293B" strokeWidth="2.5" />
+                      <path
+                        d="M 14 4 A 10 10 0 0 1 24 14"
+                        fill="none"
+                        stroke="#22D3EE"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : robotState === 'celebrate' ? (
+                    <svg viewBox="0 0 28 28" className="h-6 w-6 animate-pulse" aria-hidden="true">
+                      <circle cx="14" cy="14" r="10.5" fill="none" stroke="#10B981" strokeWidth="2" />
+                      <path
+                        d="M 9.5 14.5 L 12.8 17.8 L 19 10.8"
+                        fill="none"
+                        stroke="#22D3EE"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  ) : robotState === 'hint' ? (
+                    <svg viewBox="0 0 28 28" className="h-6 w-6 animate-pulse" aria-hidden="true">
+                      <circle cx="14" cy="14" r="10.5" fill="none" stroke="#F59E0B" strokeWidth="2" />
+                      <circle cx="14" cy="12.5" r="4" fill="#FBBF24" />
+                      <rect x="12" y="17.5" width="4" height="2.5" rx="1" fill="#FDE68A" />
+                    </svg>
+                  ) : robotState === 'misconception' ? (
+                    <svg viewBox="0 0 28 28" className="h-6 w-6 animate-pulse" aria-hidden="true">
+                      <circle cx="14" cy="14" r="10.5" fill="none" stroke="#F43F5E" strokeWidth="2.2" />
+                      <line x1="14" y1="8.5" x2="14" y2="15.5" stroke="#FB7185" strokeWidth="2.4" strokeLinecap="round" />
+                      <circle cx="14" cy="19" r="1.4" fill="#FB7185" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 28 28" className="h-6 w-6" aria-hidden="true">
+                      <circle
+                        cx="14"
+                        cy="14"
+                        r="10.5"
+                        fill="none"
+                        stroke="#22D3EE"
+                        strokeOpacity="0.85"
+                        strokeWidth="1.6"
+                        strokeDasharray="16 6"
+                      />
+                      {/* Minimal Binary Search Node/Wave Icon */}
+                      <circle cx="9" cy="14" r="1.6" fill="#38BDF8" />
+                      <circle cx="14" cy="14" r="2.2" fill="#22D3EE" />
+                      <circle cx="19" cy="14" r="1.6" fill="#38BDF8" />
+                      <line x1="10.5" y1="14" x2="17.5" y2="14" stroke="#38BDF8" strokeWidth="1" opacity="0.7" />
+                    </svg>
+                  )}
+                </div>
+              </div>
+
+              {/* Right Articulated Mechanical Arm (translateZ(14px)) */}
+              <div
+                className={`robot-preserve-3d -ml-1.5 mt-1 ${
                   activeDance
                     ? 'robot-dance-arm-r'
                     : isSpeaking
@@ -339,36 +579,45 @@ export function RobotTutor3D({ runState, isSubmitting, voiceTutor }) {
                       : ''
                 }`}
                 style={{
-                  backgroundColor: 'var(--robot-limb)',
-                  transformOrigin: 'top center',
+                  transformOrigin: '10px 7px',
                   transform:
                     !activeDance && !isSpeaking && robotState === 'hint'
-                      ? 'rotateZ(-125deg)'
+                      ? 'translateZ(14px) rotateZ(-125deg)'
                       : !activeDance && !isSpeaking
-                        ? 'rotateZ(-8deg)'
-                        : undefined
+                        ? 'translateZ(14px) rotateZ(-10deg)'
+                        : 'translateZ(14px)'
                 }}
-              />
-            </div>
-
-            {/* Articulated Legs */}
-            <div className="robot-preserve-3d mt-0.5 flex items-start justify-center gap-3">
-              <div
-                className={`h-8 w-3.5 rounded-b-lg border border-[var(--robot-body-border)] ${
-                  isMoving ? 'robot-walk-l' : ''
-                }`}
-                style={{ backgroundColor: 'var(--robot-limb)' }}
-              />
-              <div
-                className={`h-8 w-3.5 rounded-b-lg border border-[var(--robot-body-border)] ${
-                  isMoving ? 'robot-walk-r' : ''
-                }`}
-                style={{ backgroundColor: 'var(--robot-limb)' }}
-              />
+              >
+                <svg viewBox="0 0 24 58" className="h-[58px] w-[24px] overflow-visible" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="armPearlR" x1="1" y1="0" x2="0" y2="0.6">
+                      <stop offset="0%" stopColor="#FFFFFF" />
+                      <stop offset="65%" stopColor="#E2E8F0" />
+                      <stop offset="100%" stopColor="#94A3B8" />
+                    </linearGradient>
+                  </defs>
+                  {/* Shoulder Ball Joint */}
+                  <circle cx="10" cy="7" r="6" fill="#0F172A" stroke="#475569" strokeWidth="1" />
+                  {/* Glossy White Upper Arm */}
+                  <rect x="6" y="10" width="11" height="22" rx="5.5" fill="url(#armPearlR)" stroke="#CBD5E1" strokeWidth="1" />
+                  {/* Elbow Ball Joint */}
+                  <circle cx="11.5" cy="33" r="4.5" fill="#0F172A" stroke="#475569" strokeWidth="1" />
+                  {/* Curved Futuristic Robotic Hand */}
+                  <path d="M 6 35 Q 11.5 34 17 35 L 16 49 Q 11.5 54 7 49 Z" fill="url(#armPearlR)" stroke="#CBD5E1" strokeWidth="1" />
+                  <circle cx="11.5" cy="45" r="2" fill="#22D3EE" opacity="0.8" />
+                </svg>
+              </div>
             </div>
           </div>
 
-          <div className="mt-2 h-2.5 w-20 rounded-full bg-slate-900/25 blur-[2px]" />
+          {/* Subtle Ambient Floor Shadow */}
+          <div
+            className="mt-2.5 h-3 w-24 rounded-full blur-[3px]"
+            style={{
+              background: 'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.36) 0%, rgba(15, 23, 42, 0) 75%)'
+            }}
+            aria-hidden="true"
+          />
         </div>
       </div>
 

@@ -16,6 +16,11 @@ import {
   Volume2
 } from 'lucide-react';
 import { CONCEPT_CARD } from '../data/conceptCard.js';
+import {
+  DEFAULT_PROBLEM_ID,
+  computeBinarySearchTrace,
+  getProblemById
+} from '../data/binarySearchProblems.js';
 import { UI_COPY } from '../data/i18n.js';
 import { getMaxHints } from '../engine/tutorStateMachine.js';
 import { OutcomeBadge } from './Badge.jsx';
@@ -60,7 +65,9 @@ function ActiveEngineBadge({ runState }) {
 }
 
 function buildStudyReceiptMarkdown(runState) {
-  const rows = CONCEPT_CARD.referenceSolution.iterations.map(
+  const problem = getProblemById(runState.activeProblemId || DEFAULT_PROBLEM_ID);
+  const trace = computeBinarySearchTrace(problem.array, problem.target);
+  const rows = trace.iterations.map(
     (r) =>
       `| ${r.iteration} | ${r.low} | ${r.high} | ${r.mid} | ${r.midValue} | ${r.comparison} -> ${r.update} |`
   );
@@ -73,12 +80,12 @@ function buildStudyReceiptMarkdown(runState) {
     `- **Rationale:** ${runState.summaryRationale}`,
     `- **Next Step:** ${runState.nextStepRecommendation}`,
     '',
-    '## Worked Reference Trace ([3, 8, 12, 17, 23, 31, 38, 42, 56], Target = 31)',
+    `## Worked Reference Trace ([${problem.array.join(', ')}], Target = ${problem.target})`,
     '| Iteration | Low | High | Mid | Array[Mid] | Decision |',
     '| --- | --- | --- | --- | --- | --- |',
-    ...rows,
+    ...(rows.length > 0 ? rows : ['| 0 | 0 | -1 | — | — | Empty array -> return -1 |']),
     '',
-    'Target element: 31 | Found at index: 5 | Middle elements inspected: 3 | Search successful: Yes'
+    `Target element: ${problem.target} | Found at index: ${trace.found ? trace.finalIndex : -1} | Middle elements inspected: ${trace.inspectionsCount} | Search successful: ${trace.found ? 'Yes' : 'No'}`
   ].join('\n');
 }
 

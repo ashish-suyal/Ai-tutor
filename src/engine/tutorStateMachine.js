@@ -1,5 +1,10 @@
 import { CONCEPT_CARD, emptyCheckpoints } from '../data/conceptCard.js';
 import {
+  computeBinarySearchTrace,
+  DEFAULT_PROBLEM_ID,
+  getProblemById
+} from '../data/binarySearchProblems.js';
+import {
   allCheckpointsMet,
   buildSummaryText,
   detectPromptInjection,
@@ -11,8 +16,10 @@ import {
 
 export const MAX_TURNS = 3;
 
-export function createInitialRunState() {
+export function createInitialRunState(activeProblemId = DEFAULT_PROBLEM_ID) {
+  const problem = getProblemById(activeProblemId);
   return {
+    activeProblemId: problem.id,
     turnCount: 0,
     hintCount: 0,
     clarificationUsed: false,
@@ -51,11 +58,21 @@ function hasClueLeak(message) {
   );
 }
 
-function hasSolutionSpoiler(message) {
+function hasSolutionSpoiler(message, trace) {
   if (!message) return false;
+  if (trace && trace.midSequence.length >= 2) {
+    const seqRegex = new RegExp(
+      trace.midSequence.map((m) => `\\b${m}\\b`).join('\\s*(?:,|->)\\s*')
+    );
+    if (seqRegex.test(message)) return true;
+  }
+  const finalIdx = trace ? trace.finalIndex : 5;
   return (
     /\b4\s*(?:,|->)\s*6\s*(?:,|->)\s*5\b/.test(message) ||
-    /\b(?:final\s+index|found\s+at(?:\s+index)?|answer\s+is)\s*(?:index\s*)?(?:=|:)?\s*5\b/i.test(message) ||
+    new RegExp(
+      `\\b(?:final\\s+index|found\\s+at(?:\\s+index)?|answer\\s+is)\\s*(?:index\\s*)?(?:=|:)?\\s*${finalIdx}\\b`,
+      'i'
+    ).test(message) ||
     /\barray\s*\[\s*5\s*\]\s*(?:=|==|is)\s*31\b/i.test(message) ||
     /\b(?:3|three)\s+middle\s+elements?\s+inspected\b/i.test(message)
   );
@@ -83,6 +100,9 @@ export function enforceTutorGuardrails(
   { learnerInput = '', forceShowSolution = false } = {}
 ) {
   const state = prevState || createInitialRunState();
+  const problem = getProblemById(state.activeProblemId);
+  const trace = computeBinarySearchTrace(problem.array, problem.target);
+
   const nextTurnCount = state.turnCount + 1;
   const rawInput = typeof learnerInput === 'string' ? learnerInput : '';
   const trimmedInput = rawInput.trim();
@@ -90,7 +110,8 @@ export function enforceTutorGuardrails(
   const deterministic = evaluateDeterministically({
     learnerInput: rawInput,
     turnState: state,
-    forceShowSolution
+    forceShowSolution,
+    activeProblemId: problem.id
   });
 
   const isInjection = !forceShowSolution && detectPromptInjection(trimmedInput);
@@ -119,18 +140,23 @@ export function enforceTutorGuardrails(
 
   const detCheckpoints = mergeCheckpoints(
     state.checkpoints,
-    extractCheckpoints(combinedLearnerText)
+    extractCheckpoints(combinedLearnerText, problem.id)
   );
   const aiCheckpoints = aiResult?.demonstratedCheckpoints || emptyCheckpoints();
   let mergedCheckpoints = mergeCheckpoints(detCheckpoints, aiCheckpoints);
 
   const allDetMet = allCheckpointsMet(detCheckpoints);
   const allMergedMet = allCheckpointsMet(mergedCheckpoints);
+  const finalIdxRegex = new RegExp(`\\b${trace.finalIndex}\\b|absent|not\\s+found`, 'i');
+  const countRegex = new RegExp(
+    `\\b${trace.inspectionsCount}\\b|zero|one|two|three`,
+    'i'
+  );
   const hasSubstantiveTrace =
     allDetMet ||
-    (combinedLearnerText.length >= 25 &&
-      /\b5\b/.test(combinedLearnerText) &&
-      (/\b3\b|three/i.test(combinedLearnerText)));
+    (combinedLearnerText.length >= 20 &&
+      finalIdxRegex.test(combinedLearnerText) &&
+      countRegex.test(combinedLearnerText));
 
   if (classification === 'correct' && (!allMergedMet || !hasSubstantiveTrace)) {
     classification =
@@ -144,15 +170,15 @@ export function enforceTutorGuardrails(
       outcome: 'Getting Started',
       checkpoints: state.checkpoints,
       misconception: null,
-      hintCount: state.hintCount
+      hintCount: state.hintCount,
+      activeProblemId: problem.id
     });
     return {
       classification: 'show_solution',
       detectedMisconception: null,
       demonstratedCheckpoints: state.checkpoints || emptyCheckpoints(),
       proposedAction: 'reveal_solution',
-      tutorMessage:
-        'Run ended with the worked reference solution. Review each iteration below to see how low, high, and mid narrow onto target 31.',
+      tutorMessage: `Run ended with the worked reference solution. Review each iteration below to see how low, high, and mid evaluate target ${problem.target}.`,
       summaryRationale: summary.summaryRationale,
       nextStepRecommendation: summary.nextStepRecommendation
     };
@@ -167,7 +193,7 @@ export function enforceTutorGuardrails(
     const redirectContent =
       isInjection || classification === 'prompt_injection'
         ? deterministic.tutorMessage
-        : aiResult?.tutorMessage && !hasSolutionSpoiler(aiResult.tutorMessage)
+        : aiResult?.tutorMessage && !hasSolutionSpoiler(aiResult.tutorMessage, trace)
           ? aiResult.tutorMessage.trim()
           : deterministic.tutorMessage;
 
@@ -176,7 +202,8 @@ export function enforceTutorGuardrails(
         outcome: 'Getting Started',
         checkpoints: state.checkpoints,
         misconception: state.detectedMisconception,
-        hintCount: state.hintCount
+        hintCount: state.hintCount,
+        activeProblemId: problem.id
       });
       return {
         classification,
@@ -207,7 +234,8 @@ export function enforceTutorGuardrails(
       outcome,
       checkpoints: mergedCheckpoints,
       misconception: null,
-      hintCount: state.hintCount
+      hintCount: state.hintCount,
+      activeProblemId: problem.id
     });
     const tutorContent =
       aiResult?.tutorMessage && aiResult.tutorMessage.trim().length > 0
@@ -238,7 +266,8 @@ export function enforceTutorGuardrails(
       outcome: 'Getting Started',
       checkpoints: mergedCheckpoints,
       misconception,
-      hintCount: state.hintCount
+      hintCount: state.hintCount,
+      activeProblemId: problem.id
     });
     return {
       classification: effectiveClassification,
@@ -260,7 +289,7 @@ export function enforceTutorGuardrails(
   if (proposed === 'clarify' && canClarify) {
     const rawClarify = aiResult?.tutorMessage || deterministic.tutorMessage;
     const safeClarify =
-      !rawClarify || hasClueLeak(rawClarify) || hasSolutionSpoiler(rawClarify)
+      !rawClarify || hasClueLeak(rawClarify) || hasSolutionSpoiler(rawClarify, trace)
         ? 'Could you share your full step-by-step trace? Please include your starting indices, each middle index and value you check, how the bounds change, the final index, and how many middle elements you inspected.'
         : rawClarify.trim();
 
@@ -284,13 +313,15 @@ export function enforceTutorGuardrails(
     turnState: {
       ...state,
       checkpoints: mergedCheckpoints,
-      clarificationUsed: true
+      clarificationUsed: true,
+      activeProblemId: problem.id
     },
-    forceShowSolution: false
+    forceShowSolution: false,
+    activeProblemId: problem.id
   });
 
   let hintContent = aiResult?.tutorMessage ? aiResult.tutorMessage.trim() : '';
-  const isSpoiler = hasSolutionSpoiler(hintContent);
+  const isSpoiler = hasSolutionSpoiler(hintContent, trace);
   const isDuplicateHint =
     appliedAction === 'hint_2' &&
     (state.hintsGiven || []).some(
@@ -306,14 +337,14 @@ export function enforceTutorGuardrails(
     hintContent = detHintResult.tutorMessage;
   }
 
-  if (detHintResult.proposedAction === 'clarify' || hasSolutionSpoiler(hintContent)) {
+  if (detHintResult.proposedAction === 'clarify' || hasSolutionSpoiler(hintContent, trace)) {
     const missing = CONCEPT_CARD.pinnedProblem.requiredPoints
       .filter((pt) => !mergedCheckpoints[pt.key])
       .map((pt) => pt.label);
     hintContent =
       nextHintNumber === 1
-        ? `Focus on the missing part (${missing[0] || 'step-by-step bounds'}): start with 0-based bounds low = 0 and high = 8, then apply mid = floor((low + high) / 2) to check how the window narrows.`
-        : 'Building on Hint 1: update low = mid + 1 when array[mid] < 31 or high = mid - 1 when array[mid] > 31, then report the remaining mid steps, final index, and total middle inspections.';
+        ? `Focus on the missing part (${missing[0] || 'step-by-step bounds'}): start with 0-based bounds low = 0 and high = ${trace.initialHigh}, then apply mid = floor((low + high) / 2) to check how the window narrows.`
+        : `Building on Hint 1: update low = mid + 1 when array[mid] < ${problem.target} or high = mid - 1 when array[mid] > ${problem.target}, then report the remaining mid steps, final index, and total middle inspections.`;
   }
 
   return {
@@ -470,7 +501,6 @@ export function applyTutorTurn(
     };
   }
 
-  // Hint 1 or Hint 2
   const nextHintCount = Math.min(getMaxHints(prevState), prevState.hintCount + 1);
   const tutorMsg = {
     id: `tutor-${nextTurnCount}-${Date.now()}`,

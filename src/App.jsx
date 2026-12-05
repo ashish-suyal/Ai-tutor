@@ -10,6 +10,7 @@ import {
   History,
   MessageSquare
 } from 'lucide-react';
+import { DEFAULT_PROBLEM_ID } from './data/binarySearchProblems.js';
 import { applyTutorTurn, createInitialRunState } from './engine/tutorStateMachine.js';
 import { useVoiceTutor } from './hooks/useVoiceTutor.js';
 import { requestTutorEvaluation } from './services/tutorClient.js';
@@ -50,7 +51,8 @@ export function App() {
   const [inspectAI, setInspectAI] = useState(false);
   const [showGraphs, setShowGraphs] = useState(false);
   const [isMobileDockOpen, setIsMobileDockOpen] = useState(true);
-  const [runState, setRunState] = useState(() => createInitialRunState());
+  const [activeProblemId, setActiveProblemId] = useState(DEFAULT_PROBLEM_ID);
+  const [runState, setRunState] = useState(() => createInitialRunState(DEFAULT_PROBLEM_ID));
   const [inputValue, setInputValue] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [replayStep, setReplayStep] = useState(0);
@@ -82,7 +84,8 @@ export function App() {
         learnerInput: submittedText,
         turnState: runState,
         forceShowSolution,
-        language: voiceTutor.language
+        language: voiceTutor.language,
+        activeProblemId
       });
 
       const nextState = applyTutorTurn(runState, {
@@ -130,9 +133,17 @@ export function App() {
     });
   }
 
+  function handleSelectProblem(nextProblemId) {
+    voiceTutor.stop();
+    setActiveProblemId(nextProblemId);
+    setRunState(createInitialRunState(nextProblemId));
+    setInputValue('');
+    setReplayStep(0);
+  }
+
   function handleStartNewRun() {
     voiceTutor.stop();
-    setRunState(createInitialRunState());
+    setRunState(createInitialRunState(activeProblemId));
     setInputValue('');
     setReplayStep(0);
   }
@@ -290,6 +301,8 @@ export function App() {
                   onStepChange={setReplayStep}
                   checkpoints={runState.checkpoints}
                   lang={uiLang}
+                  activeProblemId={activeProblemId}
+                  onSelectProblem={handleSelectProblem}
                 />
 
                 <div className="flex justify-end">
@@ -308,6 +321,7 @@ export function App() {
                   <BinarySearchGraphs
                     isCompleted={runState.status === 'completed'}
                     replayStep={replayStep}
+                    activeProblemId={activeProblemId}
                   />
                 )}
 
@@ -324,6 +338,7 @@ export function App() {
                   onLanguageChange={handleComposerLangChange}
                   inspectAI={inspectAI}
                   voiceTutor={voiceTutor}
+                  activeProblemId={activeProblemId}
                 />
 
                 <TutorRightRail
@@ -345,6 +360,8 @@ export function App() {
                 onReplayStepChange={setReplayStep}
                 checkpoints={runState.checkpoints}
                 lang={uiLang}
+                activeProblemId={activeProblemId}
+                onSelectProblem={handleSelectProblem}
               />
             )}
 
@@ -352,7 +369,14 @@ export function App() {
               <ConceptTab checkpoints={runState.checkpoints} voiceTutor={voiceTutor} />
             )}
 
-            {activeTab === 'code' && <CodeLabTab />}
+            {activeTab === 'code' && (
+              <CodeLabTab
+                activeProblemId={activeProblemId}
+                onSelectProblem={handleSelectProblem}
+                lang={uiLang}
+                voiceTutor={voiceTutor}
+              />
+            )}
 
             {activeTab === 'history' && (
               <RunHistoryTab runs={completedRuns} onClearHistory={handleClearHistory} />

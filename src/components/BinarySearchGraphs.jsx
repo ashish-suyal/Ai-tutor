@@ -1,30 +1,34 @@
 import { useState } from 'react';
 import { Activity, GitBranch, Lock } from 'lucide-react';
+import {
+  DEFAULT_PROBLEM_ID,
+  computeBinarySearchTrace,
+  getProblemById
+} from '../data/binarySearchProblems.js';
 
 const SAMPLE_NS = [9, 32, 128, 512, 2048, 5000, 10000];
 
-const EXECUTION_NODES = [
-  {
-    id: 'iter-1',
-    stepIndex: 1,
-    title: 'Iter 1: [0..8]',
-    detail: 'mid=4 (23) < 31 -> go right'
-  },
-  {
-    id: 'iter-2',
-    stepIndex: 2,
-    title: 'Iter 2: [5..8]',
-    detail: 'mid=6 (38) > 31 -> go left'
-  },
-  {
-    id: 'iter-3',
-    stepIndex: 3,
-    title: 'Iter 3: [5..5]',
-    detail: 'mid=5 (31) Found at idx 5'
+export function BinarySearchGraphs({
+  isCompleted,
+  replayStep = 0,
+  activeProblemId = DEFAULT_PROBLEM_ID
+}) {
+  const problem = getProblemById(activeProblemId);
+  const trace = computeBinarySearchTrace(problem.array, problem.target);
+  const executionNodes = trace.iterations.map((iter) => ({
+    id: `iter-${iter.iteration}`,
+    stepIndex: iter.iteration,
+    title: `Iter ${iter.iteration}: [${iter.low}..${iter.high}]`,
+    detail: `mid=${iter.mid} (${iter.midValue}) — ${iter.comparison} -> ${iter.update}`
+  }));
+  if (!trace.found) {
+    executionNodes.push({
+      id: 'terminated',
+      stepIndex: trace.iterations.length + (problem.array.length === 0 ? 0 : 1),
+      title: `Terminated: [${trace.finalLow}..${trace.finalHigh}]`,
+      detail: `low (${trace.finalLow}) > high (${trace.finalHigh}) -> return -1`
+    });
   }
-];
-
-export function BinarySearchGraphs({ isCompleted, replayStep = 0 }) {
   const [nValue, setNValue] = useState(9);
   const [hoveredN, setHoveredN] = useState(null);
 
@@ -67,7 +71,7 @@ export function BinarySearchGraphs({ isCompleted, replayStep = 0 }) {
             </h3>
           </div>
           <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
-            n = 9: 3 vs 6 checks
+            n = {problem.array.length}: {trace.inspectionsCount} binary vs {problem.array.length} max linear
           </span>
         </div>
 
@@ -238,12 +242,12 @@ export function BinarySearchGraphs({ isCompleted, replayStep = 0 }) {
             </svg>
             <p className="text-xs text-[var(--text-muted)]">
               Each comparison discards half of the remaining interval. Complete your Tutor run to
-              unlock the Target 31 execution path.
+              unlock the Target {problem.target} execution path.
             </p>
           </div>
         ) : (
-          <div className="space-y-2.5" aria-label="Target 31 Execution Graph">
-            {EXECUTION_NODES.map((node, idx) => {
+          <div className="space-y-2.5" aria-label={`Target ${problem.target} Execution Graph`}>
+            {executionNodes.map((node, idx) => {
               const isHighlighted = replayStep === node.stepIndex;
               return (
                 <div key={node.id} className="flex flex-col items-stretch">
@@ -258,7 +262,7 @@ export function BinarySearchGraphs({ isCompleted, replayStep = 0 }) {
                     <span className="font-bold">{node.title}</span>
                     <span>{node.detail}</span>
                   </div>
-                  {idx < EXECUTION_NODES.length - 1 && (
+                  {idx < executionNodes.length - 1 && (
                     <div className="mx-auto h-3 w-0.5 bg-[var(--border-color)]" aria-hidden="true" />
                   )}
                 </div>
